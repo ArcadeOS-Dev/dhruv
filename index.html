@@ -1,0 +1,3771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FrontendForge — AI Coding Trainer</title>
+
+<!-- ============================================================
+     FRONTENDFORGE — AI-Powered Frontend Coding Trainer
+     Single-file HTML + CSS + JS
+     ============================================================
+     SECTIONS:
+     1. CSS Variables & Reset
+     2. Layout & Shell
+     3. Sidebar Navigation
+     4. Top Bar & API Key Panel
+     5. Editor Panel
+     6. Analysis / Output Panels
+     7. Template Library
+     8. Animations & Utilities
+     9. JavaScript — App Logic
+     10. JavaScript — AI Integration (Gemini API)
+     11. JavaScript — Pattern Detector
+     12. JavaScript — Pro Templates
+     ============================================================ -->
+
+<style>
+/* ============================================================
+   1. DESIGN SYSTEM — CSS Variables & Reset
+   ============================================================ */
+:root {
+  /* Color palette */
+  --bg-base:        #0a0b0f;
+  --bg-surface:     #111318;
+  --bg-elevated:    #181b23;
+  --bg-hover:       #1e2230;
+  --border:         #252a38;
+  --border-bright:  #333a50;
+
+  /* Accent — electric amber */
+  --accent:         #f5a623;
+  --accent-dim:     rgba(245,166,35,.15);
+  --accent-glow:    rgba(245,166,35,.35);
+
+  /* Secondary accent — cyan */
+  --cyan:           #3ecfcf;
+  --cyan-dim:       rgba(62,207,207,.12);
+
+  /* Semantic */
+  --good:           #4ade80;
+  --bad:            #f87171;
+  --warn:           #fbbf24;
+  --info:           #60a5fa;
+
+  /* Typography */
+  --font-ui:        'DM Sans', 'Segoe UI', sans-serif;
+  --font-code:      'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+
+  /* Text */
+  --text-primary:   #e8eaf0;
+  --text-secondary: #8a92a8;
+  --text-muted:     #4a5068;
+
+  /* Spacing */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  /* Transitions */
+  --ease: cubic-bezier(.4,0,.2,1);
+  --t-fast: 150ms;
+  --t-mid:  280ms;
+  --t-slow: 500ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow: hidden;
+}
+
+/* ============================================================
+   2. LAYOUT — App Shell
+   ============================================================ */
+#app {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  grid-template-rows: 52px 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ============================================================
+   3. TOP BAR
+   ============================================================ */
+#topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -.3px;
+  color: var(--text-primary);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.logo-icon {
+  width: 28px; height: 28px;
+  background: linear-gradient(135deg, var(--accent) 0%, #e8831a 100%);
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.logo span.dim { color: var(--text-secondary); font-weight: 400; }
+
+.topbar-spacer { flex: 1; }
+
+/* API key pill */
+.api-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 12px 5px 8px;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease),
+              background var(--t-fast) var(--ease);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.api-pill:hover { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+.api-pill .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+  transition: background var(--t-mid);
+  flex-shrink: 0;
+}
+.api-pill.connected .dot { background: var(--good); box-shadow: 0 0 6px var(--good); }
+.api-pill.connected { color: var(--good); border-color: rgba(74,222,128,.3); }
+
+/* ============================================================
+   4. SIDEBAR
+   ============================================================ */
+#sidebar {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.nav-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 12px 16px 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+  border-radius: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  transition: color var(--t-fast) var(--ease),
+              background var(--t-fast) var(--ease);
+  border-left: 2px solid transparent;
+  position: relative;
+  user-select: none;
+}
+.nav-item:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+.nav-item.active {
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-left-color: var(--accent);
+}
+.nav-item .nav-icon { font-size: 15px; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto;
+  font-size: 10px;
+  background: var(--accent);
+  color: #000;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-weight: 700;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   5. MAIN CONTENT AREA
+   ============================================================ */
+#main {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-base);
+}
+
+.view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+.view.active { display: flex; }
+
+/* Panel header bar */
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+.panel-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -.2px;
+}
+.panel-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.panel-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+/* ============================================================
+   6. EDITOR VIEW
+   ============================================================ */
+#view-editor {
+  display: none;
+}
+#view-editor.active {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Editor fills all available space */
+.editor-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.editor-dots {
+  display: flex; gap: 6px;
+  flex-shrink: 0;
+}
+.editor-dots span {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+.editor-dots span:nth-child(1) { background: #ff5f57; }
+.editor-dots span:nth-child(2) { background: #fec32d; }
+.editor-dots span:nth-child(3) { background: #27c840; }
+
+.editor-filename {
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.editor-scroll {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  background: var(--bg-base);
+}
+
+/* Code textarea — the actual editor */
+#code-input {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  font-family: var(--font-code);
+  font-size: 13px;
+  line-height: 1.7;
+  color: #c9d1e0;
+  padding: 16px;
+  tab-size: 2;
+  caret-color: var(--accent);
+  overflow: auto;
+}
+#code-input::selection { background: rgba(245,166,35,.25); }
+#code-input::placeholder { color: var(--text-muted); font-style: italic; }
+
+/* (controls-pane defined in section 7) */
+
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ============================================================
+   BUTTON SYSTEM
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: transform var(--t-fast) var(--ease),
+              box-shadow var(--t-fast) var(--ease),
+              background var(--t-fast) var(--ease),
+              opacity var(--t-fast);
+  position: relative;
+  overflow: hidden;
+  letter-spacing: -.1px;
+}
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none !important; }
+
+/* Ripple effect on btn */
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  border-radius: inherit;
+  transition: opacity var(--t-fast);
+}
+.btn:active::after { opacity: .06; }
+
+.btn-primary {
+  background: var(--accent);
+  color: #000;
+  box-shadow: 0 2px 12px var(--accent-glow);
+}
+.btn-primary:hover {
+  background: #f7b840;
+  box-shadow: 0 4px 20px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-bright);
+  transform: translateY(-1px);
+}
+
+.btn-cyan {
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  border: 1px solid rgba(62,207,207,.3);
+}
+.btn-cyan:hover {
+  background: rgba(62,207,207,.2);
+  border-color: var(--cyan);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(62,207,207,.2);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.btn-ghost:hover { color: var(--text-primary); border-color: var(--border-bright); background: var(--bg-elevated); }
+
+.btn-full { width: 100%; }
+
+.btn-icon { font-size: 16px; }
+
+/* Loading spinner on btn */
+.btn.loading .btn-label { opacity: 0; }
+.btn.loading::before {
+  content: '';
+  position: absolute;
+  width: 16px; height: 16px;
+  border: 2px solid rgba(0,0,0,.3);
+  border-top-color: #000;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+
+/* ============================================================
+   7. OUTPUT DRAWER — slides up over the editor
+   ============================================================ */
+
+/* The old controls-pane is gone — output now lives in a drawer */
+.controls-pane { display: none; }
+
+/* ── DRAWER ── */
+.output-drawer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--bg-surface);
+  border-top: 2px solid var(--accent);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: 0 -16px 48px rgba(0,0,0,.55);
+  display: flex;
+  flex-direction: column;
+  height: 72vh;
+  max-height: 72vh;
+  transform: translateY(100%);
+  transition: transform var(--t-slow) var(--ease);
+  z-index: 50;
+}
+.output-drawer.open {
+  transform: translateY(0);
+}
+.output-drawer.expanded {
+  height: 90vh;
+  max-height: 90vh;
+}
+
+/* Drag handle + header */
+.drawer-handle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+.drawer-handle-bar {
+  width: 36px;
+  height: 4px;
+  background: var(--border-bright);
+  border-radius: 999px;
+  margin: 0 auto 6px;
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.drawer-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.drawer-close {
+  margin-left: auto;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all var(--t-fast);
+  flex-shrink: 0;
+}
+.drawer-close:hover { background: var(--bad); color: #fff; border-color: var(--bad); }
+
+.drawer-expand {
+  margin-left: auto;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all var(--t-fast);
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+.drawer-expand:hover { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+
+/* Tabs inside drawer */
+.drawer-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  background: var(--bg-surface);
+}
+.drawer-tab {
+  padding: 5px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: color var(--t-fast), background var(--t-fast);
+  border: none;
+  background: transparent;
+}
+.drawer-tab:hover { color: var(--text-secondary); background: var(--bg-hover); }
+.drawer-tab.active { color: var(--accent); background: var(--accent-dim); }
+
+/* Scrollable content */
+.output-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.output-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 160px;
+  text-align: center;
+  color: var(--text-muted);
+  padding: 20px;
+}
+.output-placeholder .big-icon { font-size: 36px; opacity: .4; }
+.output-placeholder p { font-size: 12px; max-width: 220px; line-height: 1.5; }
+
+/* ── ACCORDION RESULT CARDS ── */
+.result-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  animation: slideUp var(--t-mid) var(--ease) both;
+}
+.result-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  cursor: pointer;
+  user-select: none;
+  transition: filter var(--t-fast);
+}
+.result-card-header:hover { filter: brightness(1.15); }
+.result-card-header::after {
+  content: '▾';
+  margin-left: auto;
+  font-size: 11px;
+  opacity: .6;
+  transition: transform var(--t-mid) var(--ease);
+  flex-shrink: 0;
+}
+.result-card.collapsed .result-card-header::after { transform: rotate(-90deg); }
+
+.result-card-body {
+  padding: 10px 14px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border);
+  overflow: hidden;
+  max-height: 1000px;
+  transition: max-height var(--t-slow) var(--ease),
+              padding var(--t-mid) var(--ease),
+              opacity var(--t-mid) var(--ease);
+  opacity: 1;
+}
+.result-card.collapsed .result-card-body {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+}
+.result-card-body ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.result-card-body li { display: flex; gap: 8px; font-size: 12.5px; }
+
+.card-good   { border-color: rgba(74,222,128,.2); }
+.card-bad    { border-color: rgba(248,113,113,.2); }
+.card-warn   { border-color: rgba(251,191,36,.2); }
+.card-info   { border-color: rgba(96,165,250,.2); }
+.card-good .result-card-header { color: var(--good);  background: rgba(74,222,128,.07); }
+.card-bad  .result-card-header { color: var(--bad);   background: rgba(248,113,113,.07); }
+.card-warn .result-card-header { color: var(--warn);  background: rgba(251,191,36,.07); }
+.card-info .result-card-header { color: var(--info);  background: rgba(96,165,250,.07); }
+
+/* Pattern items */
+.pattern-list { display: flex; flex-direction: column; gap: 5px; }
+.pattern-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 12px; padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-base); border: 1px solid var(--border); line-height: 1.5;
+}
+.pattern-icon { flex-shrink: 0; font-size: 13px; }
+.pattern-text strong { display: block; color: var(--text-primary); font-size: 12px; }
+.pattern-text span   { color: var(--text-muted); font-size: 11px; }
+
+/* Code block */
+.code-block {
+  background: var(--bg-base); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px;
+  font-family: var(--font-code); font-size: 11.5px; line-height: 1.65;
+  color: #c9d1e0; overflow-x: auto; white-space: pre; margin-top: 8px;
+}
+
+/* Score ring */
+.score-row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; }
+.score-ring {
+  width: 60px; height: 60px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 17px; font-weight: 800; flex-shrink: 0; position: relative;
+}
+.score-ring::before {
+  content: ''; position: absolute; inset: 0;
+  border-radius: 50%; border: 3px solid var(--border);
+}
+.score-ring.good::before   { border-color: var(--good); box-shadow: 0 0 14px rgba(74,222,128,.3); }
+.score-ring.medium::before { border-color: var(--warn); box-shadow: 0 0 14px rgba(251,191,36,.3); }
+.score-ring.poor::before   { border-color: var(--bad);  box-shadow: 0 0 14px rgba(248,113,113,.3); }
+.score-ring.good   { color: var(--good); }
+.score-ring.medium { color: var(--warn); }
+.score-ring.poor   { color: var(--bad); }
+.score-meta { flex: 1; }
+.score-label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.score-desc  { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ============================================================
+   8. TEMPLATES VIEW
+   ============================================================ */
+#view-templates.active { display: flex; }
+#view-templates {
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.templates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.template-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--t-mid) var(--ease),
+              transform var(--t-mid) var(--ease),
+              box-shadow var(--t-mid) var(--ease);
+}
+.template-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0,0,0,.4), 0 0 0 1px var(--accent-dim);
+}
+
+.template-preview {
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  position: relative;
+  overflow: hidden;
+}
+.template-preview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: .6;
+}
+.tp-dashboard::before { background: linear-gradient(135deg, #1a1f2e, #0d1117); }
+.tp-cards::before     { background: linear-gradient(135deg, #1a1020, #0d1020); }
+.tp-sidebar::before   { background: linear-gradient(135deg, #0d1a1a, #0d1520); }
+.tp-buttons::before   { background: linear-gradient(135deg, #1a1205, #1a0d05); }
+.tp-form::before      { background: linear-gradient(135deg, #0d1520, #151520); }
+.tp-hero::before      { background: linear-gradient(135deg, #150d20, #0d0d20); }
+
+.template-preview span { position: relative; z-index: 1; }
+
+.template-info { padding: 14px 16px; }
+.template-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.template-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; }
+.template-tags {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px;
+}
+.template-tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: .3px;
+}
+
+/* ============================================================
+   9. EXPLAIN VIEW
+   ============================================================ */
+#view-explain.active { display: flex; }
+#view-explain {
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.explain-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.explain-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  animation: slideUp var(--t-mid) var(--ease) both;
+}
+.explain-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+}
+.explain-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  flex: 1;
+}
+.explain-section-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.explain-body {
+  padding: 14px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+.explain-body p { margin-bottom: 10px; }
+.explain-body p:last-child { margin-bottom: 0; }
+.explain-tip {
+  background: rgba(62,207,207,.08);
+  border: 1px solid rgba(62,207,207,.2);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 12px;
+  color: var(--cyan);
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+/* ============================================================
+   API KEY MODAL
+   ============================================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.7);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-mid) var(--ease);
+}
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  width: 440px;
+  max-width: 90vw;
+  box-shadow: 0 32px 64px rgba(0,0,0,.6);
+  transform: scale(.95) translateY(10px);
+  transition: transform var(--t-mid) var(--ease);
+}
+.modal-overlay.open .modal { transform: scale(1) translateY(0); }
+
+.modal-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+.modal-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+  line-height: 1.6;
+}
+
+.field-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.field-label { font-size: 11px; font-weight: 700; color: var(--text-secondary); letter-spacing: .5px; text-transform: uppercase; }
+.field-input {
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-family: var(--font-code);
+  font-size: 13px;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--t-fast);
+  width: 100%;
+}
+.field-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+.field-input::placeholder { color: var(--text-muted); font-style: italic; }
+
+.field-select {
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--t-fast);
+  width: 100%;
+  appearance: none;
+  cursor: pointer;
+}
+.field-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+
+.modal-footer { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+.api-info-box {
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.7;
+  margin-bottom: 16px;
+}
+.api-info-box a { color: var(--accent); text-decoration: none; }
+.api-info-box a:hover { text-decoration: underline; }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+#toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-md);
+  padding: 11px 16px;
+  font-size: 13px;
+  color: var(--text-primary);
+  box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  animation: toastIn .3s var(--ease) forwards;
+  max-width: 300px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toast.toast-success { border-color: rgba(74,222,128,.4); color: var(--good); }
+.toast.toast-error   { border-color: rgba(248,113,113,.4); color: var(--bad); }
+.toast.toast-info    { border-color: rgba(96,165,250,.4);  color: var(--info); }
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes spin   { to { transform: rotate(360deg); } }
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .5; }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to   { background-position: 200% 0; }
+}
+
+/* Skeleton loading */
+.skeleton {
+  background: linear-gradient(90deg,
+    var(--bg-elevated) 25%,
+    var(--bg-hover) 50%,
+    var(--bg-elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: var(--radius-sm);
+}
+
+/* Thinking indicator */
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.thinking-dots {
+  display: flex; gap: 4px;
+}
+.thinking-dots span {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.2s ease infinite;
+}
+.thinking-dots span:nth-child(2) { animation-delay: .2s; }
+.thinking-dots span:nth-child(3) { animation-delay: .4s; }
+
+/* ============================================================
+   MODE TABS
+   ============================================================ */
+.mode-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+.mode-tab {
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: color var(--t-fast), background var(--t-fast);
+  border: none;
+  background: transparent;
+  letter-spacing: .2px;
+}
+.mode-tab:hover { color: var(--text-secondary); background: var(--bg-hover); }
+.mode-tab.active { color: var(--accent); background: var(--accent-dim); }
+
+/* Char counter */
+.char-count {
+  font-family: var(--font-code);
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 0 16px;
+  margin-left: auto;
+}
+
+/* ============================================================
+   LIVE PREVIEW VIEW
+   ============================================================ */
+#view-preview.active { display: flex; }
+#view-preview {
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.preview-url-bar {
+  flex: 1;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-family: var(--font-code);
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.preview-url-bar span { color: var(--good); }
+
+.preview-size-btns {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.size-btn {
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all var(--t-fast) var(--ease);
+}
+.size-btn:hover { color: var(--text-primary); border-color: var(--border-bright); background: var(--bg-elevated); }
+.size-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+
+.preview-frame-wrap {
+  flex: 1;
+  overflow: auto;
+  background: #1a1a2e;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px;
+  position: relative;
+}
+
+/* Device frame around iframe */
+.preview-device {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0,0,0,.6);
+  transition: width var(--t-slow) var(--ease), height var(--t-slow) var(--ease);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.preview-device.size-desktop { width: 100%; max-width: 1200px; height: calc(100vh - 200px); }
+.preview-device.size-tablet  { width: 768px;  height: 1024px; }
+.preview-device.size-mobile  { width: 390px;  height: 844px; }
+
+#preview-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: #fff;
+}
+
+.preview-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+  background: var(--bg-base);
+  pointer-events: none;
+}
+.preview-empty .big-icon { font-size: 40px; opacity: .3; }
+
+.preview-refresh-btn {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all var(--t-fast) var(--ease);
+  font-family: var(--font-ui);
+  font-weight: 600;
+}
+.preview-refresh-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+
+/* Auto-preview badge on topbar */
+.preview-live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--good);
+  font-weight: 600;
+}
+.preview-live-dot::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 6px var(--good);
+  animation: pulse 1.5s ease infinite;
+}
+
+/* ============================================================
+   RESPONSIVE TWEAKS
+   ============================================================ */
+/* Toolbar action buttons — compact, inline */
+.toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: transform var(--t-fast) var(--ease),
+              box-shadow var(--t-fast) var(--ease),
+              background var(--t-fast) var(--ease),
+              opacity var(--t-fast);
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.toolbar-btn:active { transform: scale(.96); }
+.toolbar-btn:disabled { opacity: .4; cursor: not-allowed; transform: none !important; }
+.toolbar-btn.loading .btn-label { opacity: 0; }
+.toolbar-btn.loading::before {
+  content: '';
+  position: absolute;
+  width: 13px; height: 13px;
+  border: 2px solid rgba(0,0,0,.25);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+.toolbar-btn-analyze {
+  background: var(--accent);
+  color: #000;
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+.toolbar-btn-analyze:hover { background: #f7b840; box-shadow: 0 4px 16px var(--accent-glow); transform: translateY(-1px); }
+.toolbar-btn-upgrade {
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  border: 1px solid rgba(62,207,207,.3);
+}
+.toolbar-btn-upgrade:hover { background: rgba(62,207,207,.2); border-color: var(--cyan); transform: translateY(-1px); }
+.toolbar-btn-explain {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+.toolbar-btn-explain:hover { background: var(--bg-hover); border-color: var(--border-bright); transform: translateY(-1px); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 700px) {
+  .toolbar-btn span:not(.btn-icon):not(.btn-label) { display: none; }
+}
+
+/* ============================================================
+   MISC UTILITIES
+   ============================================================ */
+.divider { height: 1px; background: var(--border); margin: 8px 14px; }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: .4px;
+}
+.tag-amber { background: rgba(245,166,35,.15); color: var(--accent); }
+.tag-cyan  { background: var(--cyan-dim); color: var(--cyan); }
+.tag-green { background: rgba(74,222,128,.12); color: var(--good); }
+.tag-red   { background: rgba(248,113,113,.12); color: var(--bad); }
+</style>
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+</head>
+<body>
+
+<!-- ============================================================
+     APP SHELL
+     ============================================================ -->
+<div id="app">
+
+  <!-- TOP BAR -->
+  <header id="topbar">
+    <a class="logo" href="#">
+      <div class="logo-icon">⚡</div>
+      Frontend<span class="dim">Forge</span>
+    </a>
+
+    <div class="topbar-spacer"></div>
+
+    <!-- Current mode indicator -->
+    <span class="tag tag-cyan" id="mode-indicator">✦ Analyze Mode</span>
+
+    <!-- API Key Pill -->
+    <div class="api-pill" id="api-pill-btn" onclick="openApiModal()">
+      <span class="dot"></span>
+      <span id="api-status-text">Connect AI</span>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+    <div class="nav-section-label">Workspace</div>
+
+    <div class="nav-item active" onclick="switchView('editor', this)" data-view="editor">
+      <span class="nav-icon">✏️</span> Code Editor
+    </div>
+    <div class="nav-item" onclick="switchView('templates', this)" data-view="templates">
+      <span class="nav-icon">📦</span> Pro Templates
+      <span class="nav-badge">6</span>
+    </div>
+    <div class="nav-item" onclick="switchView('explain', this)" data-view="explain">
+      <span class="nav-icon">🧠</span> Explain Mode
+    </div>
+    <div class="nav-item" onclick="switchView('preview', this)" data-view="preview">
+      <span class="nav-icon">👁️</span> Live Preview
+    </div>
+
+    <div class="nav-section-label" style="margin-top:8px">Analysis</div>
+
+    <div class="nav-item" onclick="runAnalyze()" data-view="">
+      <span class="nav-icon">🔍</span> Analyze Code
+    </div>
+    <div class="nav-item" onclick="runUpgrade()" data-view="">
+      <span class="nav-icon">🚀</span> Upgrade Code
+    </div>
+    <div class="nav-item" onclick="runExplain()" data-view="">
+      <span class="nav-icon">📖</span> Explain Code
+    </div>
+
+    <div class="nav-section-label" style="margin-top:8px">Tools</div>
+    <div class="nav-item" onclick="clearEditor()" data-view="">
+      <span class="nav-icon">🗑️</span> Clear Editor
+    </div>
+    <div class="nav-item" onclick="copyOutput()" data-view="">
+      <span class="nav-icon">📋</span> Copy Output
+    </div>
+
+    <div class="sidebar-footer">
+      FrontendForge v1.0<br>
+      AI-Powered Trainer
+    </div>
+  </nav>
+
+  <!-- MAIN AREA -->
+  <main id="main">
+
+    <!-- ========== EDITOR VIEW ========== -->
+    <div id="view-editor" class="view active">
+
+      <!-- Full-width code editor -->
+      <div class="editor-pane">
+        <div class="editor-toolbar">
+          <div class="editor-dots">
+            <span></span><span></span><span></span>
+          </div>
+          <span class="editor-filename">index.html</span>
+          <div class="char-count" id="char-count">0 chars</div>
+
+          <!-- Action buttons live in the toolbar -->
+          <div style="margin-left:auto;display:flex;gap:7px;align-items:center;">
+            <button class="toolbar-btn toolbar-btn-analyze" id="btn-analyze" onclick="runAnalyze()">
+              <span>🔍</span><span class="btn-label">Analyze</span>
+            </button>
+            <button class="toolbar-btn toolbar-btn-upgrade" id="btn-upgrade" onclick="runUpgrade()">
+              <span>🚀</span><span class="btn-label">Upgrade</span>
+            </button>
+            <button class="toolbar-btn toolbar-btn-explain" id="btn-explain" onclick="runExplain()">
+              <span>🧠</span><span class="btn-label">Explain</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-scroll">
+          <textarea
+            id="code-input"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="off"
+            placeholder="Paste your HTML / CSS / JS code here...
+
+Then click one of the buttons in the toolbar above ↑
+• Analyze  — get a quality report
+• Upgrade  — rewrite to pro level
+• Explain  — understand each part
+
+Or load a Pro Template from the sidebar ←"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- ── OUTPUT DRAWER ── slides up from the bottom ── -->
+      <div class="output-drawer" id="output-drawer">
+        <div style="position:relative;padding-top:6px;">
+          <div class="drawer-handle-bar"></div>
+        </div>
+        <div class="drawer-handle" onclick="toggleDrawer()">
+          <span class="drawer-title" id="drawer-title">Results</span>
+          <button class="drawer-expand" id="drawer-expand-btn" onclick="expandDrawer(event)" title="Expand / Collapse">⤢</button>
+          <button class="drawer-close" onclick="closeDrawer(event)" title="Close">✕</button>
+        </div>
+
+        <div class="drawer-tabs" id="drawer-tabs">
+          <button class="drawer-tab active" onclick="setOutputTab('analysis', this)">Analysis</button>
+          <button class="drawer-tab" onclick="setOutputTab('patterns', this)">Patterns</button>
+          <button class="drawer-tab" onclick="setOutputTab('upgraded', this)">Upgraded</button>
+        </div>
+
+        <div class="output-scroll" id="output-panel">
+          <div class="output-placeholder">
+            <div class="big-icon">🎯</div>
+            <p>Click <strong style="color:var(--accent)">Analyze</strong>, <strong style="color:var(--cyan)">Upgrade</strong>, or <strong style="color:var(--text-secondary)">Explain</strong> to see results here.</p>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /view-editor -->
+
+    <!-- ========== TEMPLATES VIEW ========== -->
+    <div id="view-templates" class="view">
+      <div class="panel-header">
+        <span class="panel-title">📦 Pro Code Templates</span>
+        <span class="panel-subtitle">Click any card to load it into the editor</span>
+      </div>
+      <div class="templates-grid" id="templates-grid">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+
+    <!-- ========== EXPLAIN VIEW ========== -->
+    <div id="view-explain" class="view">
+      <div class="panel-header">
+        <span class="panel-title">🧠 Code Explainer</span>
+        <span class="panel-subtitle">Understanding your code, section by section</span>
+        <div class="panel-actions">
+          <button class="btn btn-ghost" onclick="runExplain()">Re-explain</button>
+        </div>
+      </div>
+      <div class="explain-content" id="explain-content">
+        <div class="output-placeholder" style="height:300px">
+          <div class="big-icon">📖</div>
+          <p>Paste code in the editor and click <strong style="color:var(--accent)">Explain Like I'm Learning</strong> to break it down.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== LIVE PREVIEW VIEW ========== -->
+    <div id="view-preview" class="view">
+
+      <!-- Toolbar -->
+      <div class="preview-toolbar">
+        <button class="preview-refresh-btn" onclick="refreshPreview()" title="Re-render">↺ Refresh</button>
+
+        <div class="preview-url-bar">
+          <span>●</span> preview://frontendforge/index.html
+        </div>
+
+        <!-- Viewport size buttons -->
+        <div class="preview-size-btns">
+          <button class="size-btn active" onclick="setPreviewSize('desktop', this)" title="Desktop">🖥</button>
+          <button class="size-btn" onclick="setPreviewSize('tablet', this)"  title="Tablet">📱</button>
+          <button class="size-btn" onclick="setPreviewSize('mobile', this)"  title="Mobile">📲</button>
+        </div>
+
+        <span class="preview-live-dot" id="preview-live-indicator" style="display:none">LIVE</span>
+      </div>
+
+      <!-- Frame -->
+      <div class="preview-frame-wrap" id="preview-frame-wrap">
+        <div class="preview-device size-desktop" id="preview-device">
+
+          <!-- Empty state (shown when no code) -->
+          <div class="preview-empty" id="preview-empty">
+            <div class="big-icon">👁️</div>
+            <p>Write or paste code in the editor,<br>then click <strong style="color:var(--accent)">Refresh</strong> to preview it here.</p>
+          </div>
+
+          <iframe id="preview-iframe" sandbox="allow-scripts allow-same-origin" title="Code Preview"></iframe>
+        </div>
+      </div>
+
+    </div><!-- /view-preview -->
+
+  </main><!-- /main -->
+
+</div><!-- /app -->
+
+<!-- ============================================================
+     API KEY MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="api-modal">
+  <div class="modal">
+    <div class="modal-title">🔑 Connect Your AI</div>
+    <div class="modal-subtitle">
+      Connect a Gemini or Claude API key to enable real AI-powered analysis.
+      Your key is stored in memory only — never sent anywhere except the AI API.
+    </div>
+
+    <div class="api-info-box">
+      <strong>Get a free Gemini API key:</strong><br>
+      Visit <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>
+      → Sign in → Create API Key → Paste below.<br><br>
+      <strong>Or use Claude:</strong><br>
+      Get a key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">AI Provider</label>
+      <select class="field-select" id="api-provider">
+        <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+        <option value="claude">Anthropic Claude (via proxy)</option>
+      </select>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">API Key</label>
+      <input class="field-input" type="password" id="api-key-input"
+        placeholder="Paste your API key here..." autocomplete="off" />
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeApiModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveApiKey()">
+        <span class="btn-label">Connect</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+/* ============================================================
+   STATE — App State
+   ============================================================ */
+const AppState = {
+  apiKey: '',
+  apiProvider: 'gemini',
+  currentTab: 'analysis',
+  lastAnalysis: null,
+  lastUpgraded: null,
+  lastExplain: null,
+};
+
+/* ============================================================
+   NAVIGATION — View & Tab Switching
+   ============================================================ */
+function switchView(viewId, navEl) {
+  // Hide all views
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  // Show target
+  const target = document.getElementById('view-' + viewId);
+  if (target) target.classList.add('active');
+
+  // Update nav active state (only for real views)
+  if (navEl) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    navEl.classList.add('active');
+  }
+}
+
+function setOutputTab(tab, btn) {
+  AppState.currentTab = tab;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+
+  const panel = document.getElementById('output-panel');
+
+  if (tab === 'analysis' && AppState.lastAnalysis) {
+    renderAnalysis(AppState.lastAnalysis);
+  } else if (tab === 'patterns') {
+    renderPatterns(getCode());
+  } else if (tab === 'upgraded' && AppState.lastUpgraded) {
+    renderUpgraded(AppState.lastUpgraded);
+  } else {
+    panel.innerHTML = `<div class="output-placeholder">
+      <div class="big-icon">⏳</div>
+      <p>Run an action first to see ${tab} results.</p>
+    </div>`;
+  }
+}
+
+/* ============================================================
+   EDITOR HELPERS
+   ============================================================ */
+const codeInput = document.getElementById('code-input');
+
+// Char counter
+codeInput.addEventListener('input', () => {
+  const len = codeInput.value.length;
+  document.getElementById('char-count').textContent =
+    len > 0 ? `${len.toLocaleString()} chars` : '0 chars';
+});
+
+// Tab key support inside textarea
+codeInput.addEventListener('keydown', e => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = codeInput.selectionStart;
+    const v = codeInput.value;
+    codeInput.value = v.substring(0, s) + '  ' + v.substring(codeInput.selectionEnd);
+    codeInput.selectionStart = codeInput.selectionEnd = s + 2;
+  }
+});
+
+function getCode() { return codeInput.value.trim(); }
+
+function clearEditor() {
+  codeInput.value = '';
+  document.getElementById('char-count').textContent = '0 chars';
+  showPlaceholder('output-panel', '🗑️', 'Editor cleared. Paste new code to begin.');
+  showToast('Editor cleared', 'info');
+}
+
+function copyOutput() {
+  const out = document.getElementById('output-panel').innerText;
+  if (!out || out.includes('Paste some code')) {
+    showToast('Nothing to copy yet', 'error'); return;
+  }
+  navigator.clipboard.writeText(out).then(() => showToast('Output copied!', 'success'));
+}
+
+/* ============================================================
+   API KEY MODAL
+   ============================================================ */
+function openApiModal() {
+  document.getElementById('api-modal').classList.add('open');
+  if (AppState.apiKey) {
+    document.getElementById('api-key-input').value = AppState.apiKey;
+    document.getElementById('api-provider').value = AppState.apiProvider;
+  }
+}
+function closeApiModal() {
+  document.getElementById('api-modal').classList.remove('open');
+}
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  const provider = document.getElementById('api-provider').value;
+  if (!key) { showToast('Please enter an API key', 'error'); return; }
+
+  AppState.apiKey = key;
+  AppState.apiProvider = provider;
+
+  const pill = document.getElementById('api-pill-btn');
+  pill.classList.add('connected');
+  document.getElementById('api-status-text').textContent = provider === 'gemini' ? 'Gemini ✓' : 'Claude ✓';
+
+  closeApiModal();
+  showToast('AI connected! Ready to analyze.', 'success');
+}
+
+// Close modal on overlay click
+document.getElementById('api-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('api-modal')) closeApiModal();
+});
+
+/* ============================================================
+   TOAST NOTIFICATIONS
+   ============================================================ */
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+  el.innerHTML = `<span>${icon}</span>${msg}`;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+/* ============================================================
+   PLACEHOLDER RENDERER
+   ============================================================ */
+function showPlaceholder(containerId, icon, text) {
+  document.getElementById(containerId).innerHTML = `
+    <div class="output-placeholder">
+      <div class="big-icon">${icon}</div>
+      <p>${text}</p>
+    </div>`;
+}
+
+function showThinking(containerId, msg = 'AI is thinking...') {
+  document.getElementById(containerId).innerHTML = `
+    <div class="thinking">
+      <div class="thinking-dots"><span></span><span></span><span></span></div>
+      ${msg}
+    </div>
+    <div class="skeleton" style="height:80px;margin:8px 14px;"></div>
+    <div class="skeleton" style="height:60px;margin:8px 14px;"></div>
+    <div class="skeleton" style="height:100px;margin:8px 14px;"></div>`;
+}
+
+/* ============================================================
+   AI API CALL — Gemini
+   ============================================================ */
+async function callGemini(prompt) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${AppState.apiKey}`;
+  const body = {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.7, maxOutputTokens: 3000 }
+  };
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.message || `API error ${res.status}`);
+  }
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
+/* ============================================================
+   AI DISPATCH — routes to real or demo AI
+   ============================================================ */
+async function callAI(prompt) {
+  if (AppState.apiKey && AppState.apiProvider === 'gemini') {
+    return await callGemini(prompt);
+  }
+  // Demo fallback
+  await new Promise(r => setTimeout(r, 900 + Math.random() * 700));
+  return null; // signals: use demo output
+}
+
+/* ============================================================
+   PATTERN DETECTOR — local static analysis
+   ============================================================ */
+function detectPatterns(code) {
+  if (!code) return [];
+  const findings = [];
+
+  // Design system check
+  if (!/:root\s*\{/.test(code))
+    findings.push({ icon: '❌', severity: 'bad',  title: 'No design system detected', tip: 'Add a :root {} block with CSS variables for colors, spacing, and fonts.' });
+  else
+    findings.push({ icon: '✅', severity: 'good', title: 'Design system present', tip: ':root variables found — great foundation!' });
+
+  // CSS variables in use
+  const varCount = (code.match(/var\(--/g) || []).length;
+  if (varCount === 0 && /:root/.test(code))
+    findings.push({ icon: '⚠️', severity: 'warn', title: 'CSS variables defined but not used', tip: 'Replace hardcoded values with your CSS variables.' });
+
+  // Repeated hex colors
+  const hexColors = code.match(/#[0-9a-fA-F]{3,6}/g) || [];
+  const colorSet = new Set(hexColors);
+  if (colorSet.size > 5 && !/:root/.test(code))
+    findings.push({ icon: '❌', severity: 'bad', title: `${colorSet.size} unique hardcoded colors found`, tip: 'Consolidate all colors into CSS variables in :root.' });
+
+  // Responsiveness
+  if (!/@media/.test(code))
+    findings.push({ icon: '❌', severity: 'bad', title: 'No responsive breakpoints', tip: 'Add @media queries for mobile/tablet layouts.' });
+  else
+    findings.push({ icon: '✅', severity: 'good', title: 'Responsive breakpoints present', tip: 'Media queries detected — good for multi-device support.' });
+
+  // Animations
+  if (!/@keyframes/.test(code) && !(/transition/.test(code)))
+    findings.push({ icon: '❌', severity: 'bad', title: 'No animations or transitions', tip: 'Add CSS transitions and keyframe animations for UI polish.' });
+  else
+    findings.push({ icon: '✅', severity: 'good', title: 'Animations / transitions found', tip: 'Motion detected — makes the UI feel alive.' });
+
+  // Semantic HTML
+  const semanticTags = ['<header', '<main', '<nav', '<section', '<article', '<footer', '<aside'];
+  const semanticCount = semanticTags.filter(t => code.includes(t)).length;
+  if (semanticCount < 2)
+    findings.push({ icon: '⚠️', severity: 'warn', title: 'Minimal semantic HTML', tip: 'Use <header>, <main>, <nav>, <section>, <footer> for accessibility and SEO.' });
+  else
+    findings.push({ icon: '✅', severity: 'good', title: `${semanticCount} semantic elements used`, tip: 'Good use of semantic HTML structure.' });
+
+  // Inline styles
+  const inlineCount = (code.match(/style="/g) || []).length;
+  if (inlineCount > 5)
+    findings.push({ icon: '❌', severity: 'bad', title: `${inlineCount} inline style attributes`, tip: 'Move inline styles into CSS classes for maintainability.' });
+
+  // BEM / naming
+  if (/class="[a-z]+-[a-z]+-[a-z]+/.test(code) || /class="[a-z]+__[a-z]+/.test(code))
+    findings.push({ icon: '✅', severity: 'good', title: 'Structured class naming detected', tip: 'Component-style naming helps with scalability.' });
+
+  // Font imports
+  if (/fonts.googleapis.com/.test(code) || /@font-face/.test(code))
+    findings.push({ icon: '✅', severity: 'good', title: 'Custom fonts loaded', tip: 'Custom typography elevates the design significantly.' });
+
+  // Box-sizing
+  if (!(/box-sizing:\s*border-box/.test(code)))
+    findings.push({ icon: '⚠️', severity: 'warn', title: 'No box-sizing reset', tip: 'Add * { box-sizing: border-box; } to avoid layout surprises.' });
+
+  // Grid / Flexbox
+  const hasGrid = /display:\s*grid/.test(code);
+  const hasFlex = /display:\s*flex/.test(code);
+  if (!hasGrid && !hasFlex)
+    findings.push({ icon: '❌', severity: 'bad', title: 'No modern layout (Grid/Flexbox)', tip: 'Use CSS Grid and Flexbox instead of floats or absolute positioning.' });
+  else
+    findings.push({ icon: '✅', severity: 'good', title: `Modern layout: ${[hasGrid&&'Grid', hasFlex&&'Flex'].filter(Boolean).join(' + ')}`, tip: 'Modern CSS layout detected.' });
+
+  return findings;
+}
+
+/* ============================================================
+   SCORE CALCULATOR
+   ============================================================ */
+function calcScore(patterns) {
+  const total = patterns.length;
+  const good = patterns.filter(p => p.severity === 'good').length;
+  const score = Math.round((good / total) * 100);
+  return score;
+}
+
+/* ============================================================
+   ACCORDION TOGGLE
+   ============================================================ */
+function toggleCard(header) {
+  const card = header.closest('.result-card');
+  card.classList.toggle('collapsed');
+}
+
+/* ============================================================
+   DRAWER CONTROLS
+   ============================================================ */
+function openDrawer(title) {
+  const drawer = document.getElementById('output-drawer');
+  drawer.classList.add('open');
+  if (title) document.getElementById('drawer-title').textContent = title;
+}
+
+function closeDrawer(e) {
+  if (e) e.stopPropagation();
+  document.getElementById('output-drawer').classList.remove('open', 'expanded');
+  document.getElementById('drawer-expand-btn').textContent = '⤢';
+}
+
+function toggleDrawer() {
+  const drawer = document.getElementById('output-drawer');
+  drawer.classList.toggle('open');
+  if (!drawer.classList.contains('open')) {
+    drawer.classList.remove('expanded');
+    document.getElementById('drawer-expand-btn').textContent = '⤢';
+  }
+}
+
+function expandDrawer(e) {
+  e.stopPropagation();
+  const drawer = document.getElementById('output-drawer');
+  const btn = document.getElementById('drawer-expand-btn');
+  const isExpanded = drawer.classList.toggle('expanded');
+  btn.textContent = isExpanded ? '⤡' : '⤢';
+}
+
+/* ============================================================
+   RENDER ANALYSIS
+   ============================================================ */
+function renderAnalysis(data) {
+  const panel = document.getElementById('output-panel');
+
+  const score = data.score ?? 0;
+  const scoreClass = score >= 70 ? 'good' : score >= 40 ? 'medium' : 'poor';
+  const scoreLabel = score >= 70 ? 'Solid Code' : score >= 40 ? 'Needs Work' : 'Beginner Level';
+
+  // Score card — open by default, no collapse
+  let html = `<div class="result-card card-info" style="animation-delay:0ms">
+    <div class="result-card-header" onclick="toggleCard(this)">⭐ Overall Score</div>
+    <div class="result-card-body">
+      <div class="score-row">
+        <div class="score-ring ${scoreClass}">${score}</div>
+        <div class="score-meta">
+          <div class="score-label">${scoreLabel}</div>
+          <div class="score-desc">${score}/100 frontend quality score</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  if (data.good?.length) {
+    html += `<div class="result-card card-good" style="animation-delay:60ms">
+      <div class="result-card-header" onclick="toggleCard(this)">✅ What's Good</div>
+      <div class="result-card-body"><ul>
+        ${data.good.map(g => `<li><span>•</span><span>${g}</span></li>`).join('')}
+      </ul></div>
+    </div>`;
+  }
+
+  if (data.bad?.length) {
+    html += `<div class="result-card card-bad" style="animation-delay:120ms">
+      <div class="result-card-header" onclick="toggleCard(this)">❌ What's Missing / Weak</div>
+      <div class="result-card-body"><ul>
+        ${data.bad.map(b => `<li><span>•</span><span>${b}</span></li>`).join('')}
+      </ul></div>
+    </div>`;
+  }
+
+  if (data.tips?.length) {
+    html += `<div class="result-card card-warn" style="animation-delay:180ms">
+      <div class="result-card-header" onclick="toggleCard(this)">💡 Pro Improvements</div>
+      <div class="result-card-body"><ul>
+        ${data.tips.map(t => `<li><span>→</span><span>${t}</span></li>`).join('')}
+      </ul></div>
+    </div>`;
+  }
+
+  panel.innerHTML = html;
+  openDrawer('📊 Analysis Results');
+}
+
+/* ============================================================
+   RENDER PATTERNS
+   ============================================================ */
+function renderPatterns(code) {
+  const panel = document.getElementById('output-panel');
+  if (!code) { showPlaceholder('output-panel', '🔍', 'Paste code first to detect patterns.'); return; }
+
+  const patterns = detectPatterns(code);
+  const score = calcScore(patterns);
+
+  const good = patterns.filter(p => p.severity === 'good');
+  const bad  = patterns.filter(p => p.severity !== 'good');
+
+  let html = `<div class="result-card card-info">
+    <div class="result-card-header" onclick="toggleCard(this)">🔎 Pattern Score — ${score}/100</div>
+    <div class="result-card-body">
+      <div class="score-row">
+        <div class="score-ring ${score>=70?'good':score>=40?'medium':'poor'}">${score}</div>
+        <div class="score-meta">
+          <div class="score-label">${good.length} patterns passing, ${bad.length} failing</div>
+          <div class="score-desc">Based on static code analysis</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  if (bad.length) {
+    html += `<div class="result-card card-bad">
+      <div class="result-card-header" onclick="toggleCard(this)">❌ Issues Found (${bad.length})</div>
+      <div class="result-card-body"><div class="pattern-list" style="padding:0">
+        ${bad.map(p => `<div class="pattern-item">
+          <span class="pattern-icon">${p.icon}</span>
+          <div class="pattern-text"><strong>${p.title}</strong><span>${p.tip}</span></div>
+        </div>`).join('')}
+      </div></div>
+    </div>`;
+  }
+
+  if (good.length) {
+    html += `<div class="result-card card-good collapsed">
+      <div class="result-card-header" onclick="toggleCard(this)">✅ Passing (${good.length})</div>
+      <div class="result-card-body"><div class="pattern-list" style="padding:0">
+        ${good.map(p => `<div class="pattern-item">
+          <span class="pattern-icon">${p.icon}</span>
+          <div class="pattern-text"><strong>${p.title}</strong><span>${p.tip}</span></div>
+        </div>`).join('')}
+      </div></div>
+    </div>`;
+  }
+
+  panel.innerHTML = html;
+  openDrawer('🔍 Pattern Scan');
+}
+
+/* ============================================================
+   RENDER UPGRADED CODE
+   ============================================================ */
+function renderUpgraded(code) {
+  const panel = document.getElementById('output-panel');
+  panel.innerHTML = `
+    <div class="result-card" style="border-color:rgba(62,207,207,.3)">
+      <div class="result-card-header" onclick="toggleCard(this)" style="color:var(--cyan);background:var(--cyan-dim)">
+        🚀 Upgraded Code
+      </div>
+      <div class="result-card-body">
+        <button class="btn btn-ghost btn-full" style="margin-bottom:10px" onclick="loadUpgradedToEditor()">
+          ⬅ Load into Editor
+        </button>
+        <div class="code-block">${escHtml(code)}</div>
+      </div>
+    </div>`;
+  openDrawer('🚀 Upgraded Code');
+}
+
+function loadUpgradedToEditor() {
+  if (AppState.lastUpgraded) {
+    codeInput.value = AppState.lastUpgraded;
+    document.getElementById('char-count').textContent =
+      AppState.lastUpgraded.length.toLocaleString() + ' chars';
+    switchView('editor', document.querySelector('[data-view="editor"]'));
+    showToast('Upgraded code loaded into editor!', 'success');
+  }
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ============================================================
+   AI GATE — shown when no API key is set
+   ============================================================ */
+function requireApiKey(action) {
+  if (AppState.apiKey) return true;
+  const panel = document.getElementById('output-panel');
+  panel.innerHTML = `
+    <div class="result-card card-warn">
+      <div class="result-card-header" style="color:var(--warn);background:rgba(251,191,36,.07)">
+        🔑 AI Key Required
+      </div>
+      <div class="result-card-body">
+        <p style="margin-bottom:12px">
+          <strong style="color:var(--text-primary)">${action}</strong> uses Gemini AI to give you real, 
+          code-specific feedback. Connect your free API key to continue.
+        </p>
+        <button class="btn btn-primary btn-full" onclick="openApiModal()">
+          <span class="btn-icon">🔑</span>
+          <span class="btn-label">Connect Gemini API Key</span>
+        </button>
+        <p style="margin-top:10px;font-size:11px;color:var(--text-muted)">
+          Free at <strong>aistudio.google.com</strong> — takes 30 seconds.
+        </p>
+      </div>
+    </div>`;
+  switchView('editor', document.querySelector('[data-view="editor"]'));
+  openDrawer('🔑 Action Required');
+  return false;
+}
+
+/* ============================================================
+   ACTION: ANALYZE
+   ============================================================ */
+async function runAnalyze() {
+  const code = getCode();
+  if (!code) { showToast('Paste some code first!', 'error'); return; }
+  if (!requireApiKey('Analyze My Code')) return;
+
+  switchView('editor', document.querySelector('[data-view="editor"]'));
+  document.querySelectorAll('.mode-tab').forEach((t,i) => t.classList.toggle('active', i===0));
+  AppState.currentTab = 'analysis';
+  document.getElementById('mode-indicator').textContent = '🔍 Analyze Mode';
+
+  setButtonLoading('btn-analyze', true);
+  showThinking('output-panel', 'AI is analyzing your code...');
+  openDrawer('🔍 Analyzing...');
+
+  // Local pattern scan (always runs — fast, no AI needed)
+  const patterns = detectPatterns(code);
+  const score = calcScore(patterns);
+
+  let analysisData = {
+    score,
+    good: patterns.filter(p => p.severity === 'good').map(p => p.title),
+    bad:  patterns.filter(p => p.severity === 'bad' || p.severity === 'warn').map(p => p.title),
+    tips: patterns.filter(p => p.severity === 'bad' || p.severity === 'warn').map(p => p.tip),
+  };
+
+  try {
+    const prompt = buildAnalyzePrompt(code, patterns);
+    const aiRaw = await callAI(prompt);
+    if (aiRaw) {
+      const aiData = parseAIAnalysis(aiRaw);
+      // AI results take priority — prepend them, deduplicate
+      analysisData.good = [...new Set([...aiData.good, ...analysisData.good])];
+      analysisData.bad  = [...new Set([...aiData.bad,  ...analysisData.bad])];
+      analysisData.tips = [...new Set([...aiData.tips, ...analysisData.tips])];
+    }
+  } catch (err) {
+    showToast('AI error: ' + err.message, 'error');
+  }
+
+  AppState.lastAnalysis = analysisData;
+  renderAnalysis(analysisData);
+  setButtonLoading('btn-analyze', false);
+  showToast('Analysis complete!', 'success');
+}
+
+/* ============================================================
+   ACTION: UPGRADE
+   ============================================================ */
+async function runUpgrade() {
+  const code = getCode();
+  if (!code) { showToast('Paste some code first!', 'error'); return; }
+  if (!requireApiKey('Upgrade My Code')) return;
+
+  switchView('editor', document.querySelector('[data-view="editor"]'));
+  const tabs = document.querySelectorAll('.mode-tab');
+  tabs.forEach((t,i) => t.classList.toggle('active', i===2));
+  AppState.currentTab = 'upgraded';
+  document.getElementById('mode-indicator').textContent = '🚀 Upgrade Mode';
+
+  setButtonLoading('btn-upgrade', true);
+  showThinking('output-panel', 'AI is rewriting your code to pro level...');
+  openDrawer('🚀 Upgrading...');
+
+  let upgraded = null;
+
+  try {
+    const prompt = buildUpgradePrompt(code);
+    const raw = await callAI(prompt);
+    upgraded = raw ? extractCodeBlock(raw) : null;
+  } catch (err) {
+    showToast('AI error: ' + err.message, 'error');
+  }
+
+  if (!upgraded) {
+    // Only use local fallback if AI call returned nothing (not if key missing)
+    upgraded = generateDemoUpgrade(code);
+    showToast('AI returned empty — applied structural upgrade locally.', 'info');
+  }
+
+  AppState.lastUpgraded = upgraded;
+  renderUpgraded(upgraded);
+  setButtonLoading('btn-upgrade', false);
+  showToast('Code upgraded! 🚀', 'success');
+}
+
+/* ============================================================
+   ACTION: EXPLAIN
+   ============================================================ */
+async function runExplain() {
+  const code = getCode();
+  if (!code) { showToast('Paste some code first!', 'error'); return; }
+  if (!requireApiKey('Explain Like I\'m Learning')) return;
+
+  document.getElementById('mode-indicator').textContent = '🧠 Explain Mode';
+  switchView('explain', document.querySelector('[data-view="explain"]'));
+
+  const explainContent = document.getElementById('explain-content');
+  explainContent.innerHTML = `<div class="thinking">
+    <div class="thinking-dots"><span></span><span></span><span></span></div>
+    AI is reading your code section by section...
+  </div>`;
+
+  setButtonLoading('btn-explain', true);
+
+  let sections = null;
+
+  try {
+    const prompt = buildExplainPrompt(code);
+    const raw = await callAI(prompt);
+    sections = raw ? parseExplainSections(raw) : null;
+  } catch (err) {
+    showToast('AI error: ' + err.message, 'error');
+  }
+
+  // Only fall back to local parser if AI call failed (not if key missing)
+  if (!sections) {
+    sections = generateDemoExplain(code);
+    showToast('AI returned empty — using local code parser.', 'info');
+  }
+
+  AppState.lastExplain = sections;
+  renderExplainSections(sections);
+  setButtonLoading('btn-explain', false);
+  showToast('Code breakdown ready!', 'success');
+}
+
+function renderExplainSections(sections) {
+  const container = document.getElementById('explain-content');
+  container.innerHTML = sections.map((sec, i) => `
+    <div class="explain-section result-card" style="animation-delay:${i * 60}ms">
+      <div class="explain-section-header result-card-header" onclick="toggleCard(this)">
+        <span class="explain-section-num">${i+1}</span>
+        <span class="explain-section-title">${escHtml(sec.title)}</span>
+      </div>
+      <div class="explain-body result-card-body">
+        <p>${escHtml(sec.what)}</p>
+        ${sec.why ? `<p style="margin-top:8px"><strong style="color:var(--text-primary)">Why it's written this way:</strong> ${escHtml(sec.why)}</p>` : ''}
+        ${sec.pattern ? `<div class="explain-tip" style="margin-top:8px">💡 <span><strong>Pattern to learn:</strong> ${escHtml(sec.pattern)}</span></div>` : ''}
+        ${sec.code ? `<div class="code-block">${escHtml(sec.code)}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   PROMPT BUILDERS
+   ============================================================ */
+function buildAnalyzePrompt(code, patterns) {
+  return `You are an expert frontend developer and code quality reviewer.
+
+Analyze this frontend code and respond ONLY as a JSON object with this exact shape:
+{
+  "good": ["...", "..."],
+  "bad": ["...", "..."],
+  "tips": ["...", "..."]
+}
+
+Rules:
+- "good": 3-5 specific things done well
+- "bad": 3-5 specific missing or poor quality things
+- "tips": 3-5 actionable improvements
+- Be specific, not generic. Mention actual CSS properties, patterns, or code snippets.
+- No markdown, no explanation. Pure JSON only.
+
+Pattern scan already detected: ${patterns.filter(p=>p.severity!=='good').map(p=>p.title).join(', ')}
+
+Code:
+\`\`\`
+${code.slice(0, 4000)}
+\`\`\``;
+}
+
+function buildUpgradePrompt(code) {
+  return `You are an expert frontend developer. Rewrite the following code to professional, production-quality standards.
+
+Requirements for the upgraded version:
+1. Add a CSS design system with :root variables for colors, spacing, fonts
+2. Use semantic HTML elements
+3. Add CSS transitions and micro-animations
+4. Improve class naming (BEM-like or component-style)
+5. Add responsive breakpoints with @media
+6. Add box-sizing reset and CSS reset
+7. Use CSS Grid or Flexbox for layout
+8. Polish typography, spacing, and visual hierarchy
+9. Add comments explaining sections
+10. Keep the same functionality and content
+
+Return ONLY the full upgraded HTML code, no explanation.
+
+Original code:
+\`\`\`
+${code.slice(0, 3000)}
+\`\`\``;
+}
+
+function buildExplainPrompt(code) {
+  return `You are a patient frontend teacher. A learner has written the code below and wants to understand it.
+
+CRITICAL RULES:
+- Explain THIS SPECIFIC CODE, not generic concepts.
+- Quote actual class names, selectors, values, and function names from the code.
+- If you see ".container { display: grid; grid-template-columns: 240px 1fr; }" explain THAT rule, not "CSS Grid in general".
+- If you see "var(--accent)" explain what --accent is set to in THIS code.
+- Never give a generic explanation that would apply to any code.
+
+Return ONLY a JSON array (no markdown, no explanation outside JSON):
+[
+  {
+    "title": "Short label for this section of their code",
+    "what": "What THIS specific code does — quote actual selectors, values, function names",
+    "why": "Why the author wrote it this way — reference the actual choices made",
+    "pattern": "One concrete pattern or lesson to take away from this specific code",
+    "code": "The exact 1-3 lines from their code being discussed (or null)"
+  }
+]
+
+Identify 4-7 logical sections. Be specific. Quote the actual code.
+
+Code to explain:
+\`\`\`
+${code.slice(0, 3500)}
+\`\`\``;
+}
+
+/* ============================================================
+   AI RESPONSE PARSERS
+   ============================================================ */
+function parseAIAnalysis(raw) {
+  try {
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const start = clean.indexOf('{');
+    const end = clean.lastIndexOf('}');
+    return JSON.parse(clean.slice(start, end + 1));
+  } catch {
+    return { good: [], bad: [], tips: [] };
+  }
+}
+
+function parseExplainSections(raw) {
+  try {
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const start = clean.indexOf('[');
+    const end = clean.lastIndexOf(']');
+    return JSON.parse(clean.slice(start, end + 1));
+  } catch {
+    return generateDemoExplain('');
+  }
+}
+
+function extractCodeBlock(raw) {
+  // Try to extract code from markdown code block
+  const match = raw.match(/```(?:html)?\n([\s\S]+?)```/);
+  if (match) return match[1].trim();
+  // If no code block, return as-is if it looks like HTML
+  if (raw.trim().startsWith('<!') || raw.trim().startsWith('<')) return raw.trim();
+  return raw;
+}
+
+/* ============================================================
+   DEMO FALLBACKS (when no API key)
+   ============================================================ */
+function generateDemoUpgrade(code) {
+  // Strip existing :root if any, inject a proper design system header
+  const hasDoctype = /<!DOCTYPE/.test(code);
+  const prefix = hasDoctype ? '' : '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8" />\n<meta name="viewport" content="width=device-width, initial-scale=1.0" />\n<title>Upgraded UI</title>\n';
+
+  const designSystem = `
+<style>
+/* ===== DESIGN SYSTEM ===== */
+:root {
+  /* Colors */
+  --color-bg:        #0f1117;
+  --color-surface:   #181c25;
+  --color-border:    #252b3a;
+  --color-accent:    #6366f1;
+  --color-accent-dim:rgba(99,102,241,.15);
+  --color-text:      #e2e8f0;
+  --color-muted:     #64748b;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Typography */
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-size-sm:  13px;
+  --font-size-md:  15px;
+  --font-size-lg:  20px;
+  --font-size-xl:  28px;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.3);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.4);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,.5);
+
+  /* Transitions */
+  --ease: cubic-bezier(.4,0,.2,1);
+  --t-fast: 150ms;
+  --t-mid:  250ms;
+}
+
+/* ===== RESET ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: var(--font-sans);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ===== LAYOUT ===== */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+}
+
+/* ===== BUTTON COMPONENT ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease),
+              box-shadow var(--t-fast) var(--ease);
+}
+.btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn:active { transform: scale(.97); }
+
+.btn-primary {
+  background: var(--color-accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(99,102,241,.4);
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+.btn-ghost:hover { border-color: var(--color-accent); background: var(--color-accent-dim); }
+
+/* ===== CARD COMPONENT ===== */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  transition: border-color var(--t-mid) var(--ease),
+              transform var(--t-mid) var(--ease),
+              box-shadow var(--t-mid) var(--ease);
+}
+.card:hover {
+  border-color: var(--color-accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-in { animation: fadeUp .5s var(--ease) both; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .container { padding: 0 var(--space-4); }
+  .grid-cols-3 { grid-template-columns: 1fr; }
+}
+</style>
+`;
+
+  // Return with design system injected
+  if (hasDoctype) {
+    return code.replace(/<style>/, designSystem + '\n/* ===== YOUR ORIGINAL STYLES ===== */\n<style>');
+  }
+  return prefix + designSystem + '\n</head>\n<body>\n\n<!-- Your upgraded content here -->\n\n</body>\n</html>';
+}
+
+function generateDemoExplain(code) {
+  // ── Real code parser: reads YOUR actual code and explains it ──
+  if (!code.trim()) return [{
+    title: 'No code found',
+    what: 'The editor is empty.',
+    why: 'Paste some HTML, CSS, or JS into the editor first, then click Explain.',
+    pattern: null, code: null
+  }];
+
+  const sections = [];
+
+  // ── 1. HTML STRUCTURE ──────────────────────────────────────
+  const htmlTags = code.match(/<([a-z][a-z0-9]*)\b[^>]*>/gi) || [];
+  const tagNames = [...new Set(htmlTags.map(t => t.match(/<([a-z][a-z0-9]*)/i)?.[1].toLowerCase()))].filter(Boolean);
+  const semanticUsed = tagNames.filter(t => ['header','main','nav','section','article','footer','aside','h1','h2','h3'].includes(t));
+  const interactiveTags = tagNames.filter(t => ['button','input','form','select','textarea','a'].includes(t));
+  const layoutTags = tagNames.filter(t => ['div','span','ul','ol','li','table'].includes(t));
+
+  if (tagNames.length > 0) {
+    const title = code.match(/<title>([^<]*)<\/title>/i)?.[1];
+    const hasDoctype = /<!DOCTYPE/i.test(code);
+    const hasViewport = /viewport/.test(code);
+
+    sections.push({
+      title: 'HTML Structure',
+      what: `Your HTML uses ${tagNames.length} unique tag types: ${tagNames.slice(0,8).map(t => '<'+t+'>').join(', ')}${tagNames.length > 8 ? '...' : ''}.`
+        + (title ? ` The page is titled "${title}".` : ' No <title> tag is set.')
+        + (semanticUsed.length ? ` Semantic elements used: ${semanticUsed.map(t=>'<'+t+'>').join(', ')}.` : ' No semantic HTML elements like <header>, <main>, or <nav> were found.')
+        + (interactiveTags.length ? ` Interactive elements: ${interactiveTags.map(t=>'<'+t+'>').join(', ')}.` : ''),
+      why: hasDoctype
+        ? `You have <!DOCTYPE html> — good. This tells the browser to use modern HTML5 standards mode, avoiding rendering quirks.${hasViewport ? ' The viewport meta tag is present, enabling mobile scaling.' : ' However, the viewport meta tag is missing — add it for mobile support.'}`
+        : 'You\'re missing <!DOCTYPE html> at the top. Without it, browsers fall back to "quirks mode" and render things inconsistently across Chrome, Firefox, and Safari.',
+      pattern: semanticUsed.length < 2
+        ? 'Replace generic <div> wrappers with semantic tags: <header> for the top bar, <main> for content, <nav> for navigation, <footer> for the bottom. This improves accessibility and SEO for free.'
+        : 'Good use of semantic elements. Keep grouping content by meaning, not just visual appearance.',
+      code: tagNames.slice(0, 5).map(t => `<${t}></${t}>`).join('\n')
+    });
+  }
+
+  // ── 2. CSS VARIABLES / DESIGN SYSTEM ──────────────────────
+  const styleMatch = code.match(/<style>([\s\S]*?)<\/style>/i);
+  const cssContent = styleMatch ? styleMatch[1] : '';
+
+  if (cssContent) {
+    const hasRoot = /:root\s*\{/.test(cssContent);
+    const cssVars = cssContent.match(/--[\w-]+/g) || [];
+    const uniqueVars = [...new Set(cssVars)];
+    const varUsages = (cssContent.match(/var\(--[\w-]+\)/g) || []).length;
+    const hexColors = [...new Set(cssContent.match(/#[0-9a-fA-F]{3,6}/g) || [])];
+    const inlineStyles = (code.match(/style="[^"]*"/g) || []);
+
+    sections.push({
+      title: 'CSS Variables & Colours',
+      what: hasRoot
+        ? `You have a :root block defining ${uniqueVars.length} CSS variable${uniqueVars.length !== 1 ? 's' : ''}: ${uniqueVars.slice(0,5).join(', ')}${uniqueVars.length > 5 ? '...' : ''}. These variables are used ${varUsages} time${varUsages !== 1 ? 's' : ''} in your stylesheet.`
+        : `No :root design system found. Your CSS uses ${hexColors.length} hardcoded colour value${hexColors.length !== 1 ? 's' : ''}${hexColors.length ? ': ' + hexColors.slice(0,5).join(', ') : ''}.`
+        + (inlineStyles.length ? ` You also have ${inlineStyles.length} inline style attribute${inlineStyles.length > 1 ? 's' : ''} on HTML elements.` : ''),
+      why: hasRoot
+        ? `CSS variables let you change a colour or spacing value once in :root and have it update everywhere. If you rename your brand colour, you change one line instead of hunting through hundreds.`
+        : `Hardcoded values like "${hexColors[0] || '#ff0000'}" scattered through your CSS create a maintenance problem. Change the brand colour and you have to find and update every occurrence manually.`,
+      pattern: hasRoot && varUsages > 0
+        ? `You're already using the variable pattern well. Next level: name variables by role, not value. Use --color-primary not --blue, so the name still makes sense if you change to green.`
+        : `Move all colours, font sizes, and spacing into :root {\n  --color-primary: ${hexColors[0] || '#6366f1'};\n  --space-4: 16px;\n}\nthen replace hardcoded values with var(--color-primary).`,
+      code: hasRoot
+        ? uniqueVars.slice(0,3).map(v => `${v}: /* your value */;`).join('\n')
+        : `:root {\n  --color-primary: ${hexColors[0] || '#6366f1'};\n  --space-base: 16px;\n}`
+    });
+  }
+
+  // ── 3. LAYOUT ──────────────────────────────────────────────
+  if (cssContent) {
+    const hasGrid    = /display\s*:\s*grid/.test(cssContent);
+    const hasFlex    = /display\s*:\s*flex/.test(cssContent);
+    const hasFloat   = /float\s*:\s*(left|right)/.test(cssContent);
+    const hasAbsolute= /position\s*:\s*absolute/.test(cssContent);
+
+    const gridRules  = cssContent.match(/grid-template[^;]+;/g) || [];
+    const flexRules  = cssContent.match(/(?:flex-direction|justify-content|align-items)[^;]+;/g) || [];
+
+    if (hasGrid || hasFlex || hasFloat) {
+      sections.push({
+        title: 'Layout Technique',
+        what: [
+          hasGrid  && `CSS Grid is used${gridRules.length ? ' with: ' + gridRules.slice(0,2).map(r=>r.trim()).join(', ') : ''}`,
+          hasFlex  && `Flexbox is used${flexRules.length ? ' with: ' + flexRules.slice(0,2).map(r=>r.trim()).join(', ') : ''}`,
+          hasFloat && 'Float-based layout is used (legacy technique)',
+        ].filter(Boolean).join('. ') + '.',
+        why: hasGrid && hasFlex
+          ? 'Using both Grid and Flex together is the modern approach: Grid for overall page structure (rows + columns), Flexbox for aligning items within components like nav bars or card headers.'
+          : hasGrid
+          ? 'CSS Grid is great for 2D layouts — you control both rows and columns. It replaces older techniques like floats and is fully supported in all modern browsers.'
+          : hasFlex
+          ? 'Flexbox handles 1D layouts (a row OR a column). It\'s perfect for navigation bars, button groups, centring things, and card layouts.'
+          : 'Float-based layout is a legacy technique from the 2000s. Modern CSS Grid and Flexbox are more powerful, less fragile, and easier to reason about.',
+        pattern: hasFloat && !hasGrid && !hasFlex
+          ? 'Replace float: left/right with display: flex or display: grid. Floats were designed for wrapping text around images, not building layouts.'
+          : 'Rule of thumb: display: grid for page skeleton, display: flex for component internals.',
+        code: hasGrid
+          ? gridRules[0] ? `.container {\n  display: grid;\n  ${gridRules[0].trim()}\n}` : '.container { display: grid; grid-template-columns: 1fr 1fr; }'
+          : '.container { display: flex; align-items: center; gap: 16px; }'
+      });
+    }
+  }
+
+  // ── 4. CLASS NAMES & SELECTORS ────────────────────────────
+  if (cssContent) {
+    const classSelectors = cssContent.match(/\.[a-z][a-zA-Z0-9_-]*/g) || [];
+    const uniqueClasses  = [...new Set(classSelectors)];
+    const longNames      = uniqueClasses.filter(c => c.length > 20);
+    const shortNames     = uniqueClasses.filter(c => c.length <= 3);
+    const bemLike        = uniqueClasses.filter(c => /__|--/.test(c));
+    const idSelectors    = (cssContent.match(/#[a-zA-Z][a-zA-Z0-9_-]*/g) || []);
+
+    if (uniqueClasses.length > 0) {
+      sections.push({
+        title: 'Class Names & Selectors',
+        what: `Your CSS targets ${uniqueClasses.length} unique class${uniqueClasses.length !== 1 ? 'es' : ''}: ${uniqueClasses.slice(0,6).join(', ')}${uniqueClasses.length > 6 ? '...' : ''}.`
+          + (idSelectors.length ? ` Also uses ${idSelectors.length} ID selector${idSelectors.length > 1 ? 's' : ''}: ${idSelectors.slice(0,3).join(', ')}.` : '')
+          + (bemLike.length ? ` BEM-style naming detected: ${bemLike.slice(0,3).join(', ')}.` : ''),
+        why: shortNames.length > 2
+          ? `Some class names are very short (${shortNames.slice(0,3).join(', ')}), which makes the code harder to read later. Descriptive names like .card-header are self-documenting — you know exactly what they style without reading the HTML.`
+          : idSelectors.length > 2
+          ? `Using too many ID selectors (#id) for styling creates specificity problems. IDs have very high CSS specificity, making them hard to override. Prefer classes for styling; save IDs for JavaScript hooks.`
+          : `Your class names are readable. Consistent naming makes a big difference when a codebase grows.`,
+        pattern: bemLike.length > 0
+          ? 'You\'re using BEM-style naming (.block__element--modifier). This scales well: .card__title--featured is more explicit than .card .featured .title.'
+          : 'Consider a naming convention. Component-style: .card, .card-header, .card-body. Or BEM: .card__header, .card--featured. Either works — consistency is what matters.',
+        code: uniqueClasses.slice(0,3).map(c => `${c} { /* ... */ }`).join('\n')
+      });
+    }
+  }
+
+  // ── 5. ANIMATIONS & TRANSITIONS ───────────────────────────
+  if (cssContent) {
+    const transitions = cssContent.match(/transition\s*:[^;]+;/g) || [];
+    const keyframes   = cssContent.match(/@keyframes\s+[\w-]+/g) || [];
+    const animations  = cssContent.match(/animation\s*:[^;]+;/g) || [];
+    const transforms  = cssContent.match(/transform\s*:[^;]+;/g) || [];
+
+    if (transitions.length || keyframes.length) {
+      sections.push({
+        title: 'Animations & Transitions',
+        what: [
+          transitions.length && `${transitions.length} CSS transition${transitions.length > 1 ? 's' : ''}: ${transitions.slice(0,2).map(t=>t.trim()).join('; ')}`,
+          keyframes.length   && `${keyframes.length} @keyframes animation${keyframes.length > 1 ? 's' : ''}: ${keyframes.map(k=>k.replace('@keyframes ','')).join(', ')}`,
+          transforms.length  && `${transforms.length} transform${transforms.length > 1 ? 's' : ''} used`,
+        ].filter(Boolean).join('. ') + '.',
+        why: `CSS transitions are triggered by state changes (like :hover). @keyframes animations run automatically or on a trigger. Both are GPU-accelerated when animating transform and opacity — meaning they're smooth and don't cause layout repaints.`,
+        pattern: transitions.some(t => /all\s/.test(t))
+          ? `Avoid transition: all — it watches every property and wastes browser resources. Be specific: transition: background 200ms ease, transform 200ms ease.`
+          : `You're animating specific properties — good. Stick to transform and opacity for the smoothest 60fps animations. Avoid animating width, height, or margin as these trigger layout recalculations.`,
+        code: transitions[0] ? transitions[0].trim() : keyframes[0] ? `${keyframes[0]} {\n  from { opacity: 0; }\n  to   { opacity: 1; }\n}` : ''
+      });
+    } else if (cssContent.length > 100) {
+      sections.push({
+        title: 'Animations & Transitions',
+        what: 'No CSS transitions or @keyframes animations were found in your code. Your UI elements change state instantly with no motion.',
+        why: 'Motion gives users feedback and makes interfaces feel alive. A 150ms fade on a button hover, or a subtle slide-in on a card, costs almost nothing to add but dramatically increases perceived quality.',
+        pattern: 'Start with one transition rule: .btn { transition: background 150ms ease, transform 150ms ease; } .btn:hover { transform: translateY(-2px); }. That alone makes buttons feel premium.',
+        code: '.btn {\n  transition: background 150ms ease, transform 150ms ease;\n}\n.btn:hover { transform: translateY(-2px); }'
+      });
+    }
+  }
+
+  // ── 6. JAVASCRIPT ─────────────────────────────────────────
+  const scriptMatch = code.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
+  const jsContent   = scriptMatch ? scriptMatch[1].trim() : '';
+
+  if (jsContent) {
+    const functions     = jsContent.match(/function\s+([\w]+)\s*\(/g) || [];
+    const arrowFns      = jsContent.match(/(?:const|let)\s+([\w]+)\s*=\s*(?:async\s*)?\(/g) || [];
+    const eventListeners= jsContent.match(/addEventListener\s*\(\s*['"](\w+)['"]/g) || [];
+    const querySelectors= jsContent.match(/querySelector(?:All)?\s*\([^)]+\)/g) || [];
+    const fetchCalls    = jsContent.match(/fetch\s*\(/g) || [];
+    const consoleLog    = jsContent.match(/console\.log/g) || [];
+
+    const allFnNames = [
+      ...functions.map(f => f.match(/function\s+([\w]+)/)?.[1]).filter(Boolean),
+      ...arrowFns.map(f => f.match(/(?:const|let)\s+([\w]+)/)?.[1]).filter(Boolean),
+    ];
+
+    sections.push({
+      title: 'JavaScript Logic',
+      what: [
+        allFnNames.length    && `Defines ${allFnNames.length} function${allFnNames.length>1?'s':''}: ${allFnNames.slice(0,5).join(', ')}${allFnNames.length>5?'...':''}`,
+        eventListeners.length&& `Listens for ${eventListeners.length} event${eventListeners.length>1?'s':''}: ${[...new Set(eventListeners.map(e=>e.match(/['"](\w+)['"]/)?.[1]))].join(', ')}`,
+        querySelectors.length&& `Selects ${querySelectors.length} DOM element${querySelectors.length>1?'s':''}`,
+        fetchCalls.length    && `Makes ${fetchCalls.length} fetch() API call${fetchCalls.length>1?'s':''}`,
+        consoleLog.length    && `${consoleLog.length} console.log() call${consoleLog.length>1?'s':''} (debug code)`,
+      ].filter(Boolean).join('. ') + '.',
+      why: allFnNames.length > 0
+        ? `Breaking logic into named functions like ${allFnNames[0]}() makes your code testable and readable. Each function has a clear job — that\'s the "single responsibility" principle.`
+        : 'Your JS runs as a script block without functions. This works for simple scripts, but wrapping logic in named functions makes it reusable and easier to debug.',
+      pattern: consoleLog.length > 0
+        ? `You have ${consoleLog.length} console.log() call${consoleLog.length>1?'s':''} — these are fine during development but should be removed before shipping to production. They expose internal state and slow things down slightly.`
+        : fetchCalls.length
+        ? 'Your fetch() calls should always handle errors with .catch() or try/catch around await fetch(). Network requests can fail silently without error handling.'
+        : 'As your JS grows, consider grouping related state into one object: const state = {}. This makes it much easier to debug — you inspect one thing instead of many scattered variables.',
+      code: functions[0] ? functions[0] + ' {\n  // ...\n}' : eventListeners[0] ? `document.querySelector('...')\n  .${eventListeners[0].trim()};` : ''
+    });
+  }
+
+  // ── 7. RESPONSIVENESS ─────────────────────────────────────
+  if (cssContent) {
+    const mediaQueries = cssContent.match(/@media[^{]+\{/g) || [];
+    const breakpoints  = mediaQueries.map(m => {
+      const w = m.match(/(\d+)px/);
+      return w ? w[1] + 'px' : m.replace('@media','').replace('{','').trim();
+    });
+
+    sections.push({
+      title: 'Responsive Design',
+      what: mediaQueries.length > 0
+        ? `Your CSS has ${mediaQueries.length} @media quer${mediaQueries.length > 1 ? 'ies' : 'y'} at breakpoint${breakpoints.length > 1 ? 's' : ''}: ${breakpoints.join(', ')}.`
+        : 'No @media queries found. Your layout has a fixed design that doesn\'t adapt to different screen sizes.',
+      why: mediaQueries.length > 0
+        ? 'Media queries let your layout reorganise at different widths — a 3-column grid on desktop can collapse to 1 column on mobile. You only write the differences, not two full stylesheets.'
+        : 'Without media queries, your UI will either overflow on small screens or have awkward whitespace on large ones. Over half of web traffic is mobile.',
+      pattern: mediaQueries.length > 0
+        ? breakpoints.some(b => parseInt(b) < 500)
+          ? 'You\'re targeting mobile widths — good. Mobile-first approach: write base styles for small screens, then use min-width queries to add complexity for larger screens.'
+          : 'Consider adding a mobile breakpoint around 480px in addition to your existing ones for small phone screens.'
+        : 'A simple start: @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } } — this collapses any multi-column grid to a single column on tablets and phones.',
+      code: mediaQueries[0]
+        ? mediaQueries[0].trim() + '\n  /* mobile overrides */\n}'
+        : '@media (max-width: 768px) {\n  .grid { grid-template-columns: 1fr; }\n}'
+    });
+  }
+
+  return sections.length > 0 ? sections : [{
+    title: 'Code Overview',
+    what: `Your file is ${code.length} characters. ${/<[a-z]/i.test(code) ? 'HTML structure detected.' : ''} ${/<style>/i.test(code) ? 'CSS styles found.' : ''} ${/<script/i.test(code) ? 'JavaScript found.' : ''}`,
+    why: 'Paste more complete HTML/CSS/JS for a detailed section-by-section breakdown.',
+    pattern: 'A well-structured frontend file has three layers: HTML (structure), CSS (presentation), JavaScript (behaviour) — each with a clear, separate responsibility.',
+    code: null
+  }];
+}
+
+/* ============================================================
+   BUTTON LOADING STATE
+   ============================================================ */
+function setButtonLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  if (loading) btn.classList.add('loading');
+  else btn.classList.remove('loading');
+  btn.disabled = loading;
+}
+
+/* ============================================================
+   PRO TEMPLATES
+   ============================================================ */
+const PRO_TEMPLATES = [
+  {
+    id: 'dashboard',
+    name: 'Dashboard UI',
+    desc: 'Metrics cards, sidebar nav, data table. Full SaaS dashboard layout.',
+    icon: '📊',
+    previewClass: 'tp-dashboard',
+    tags: ['Grid', 'Cards', 'Dark'],
+    code: `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard</title>
+<style>
+/* ===== DESIGN SYSTEM ===== */
+:root {
+  --bg:        #0d1117;
+  --surface:   #161b22;
+  --border:    #21262d;
+  --accent:    #58a6ff;
+  --accent-dim:rgba(88,166,255,.1);
+  --text:      #c9d1d9;
+  --muted:     #8b949e;
+  --green:     #3fb950;
+  --red:       #f85149;
+  --yellow:    #d29922;
+  --font:      'Inter', system-ui, sans-serif;
+  --r:         8px;
+  --t:         200ms cubic-bezier(.4,0,.2,1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; font-size: 14px; }
+
+/* Sidebar */
+.sidebar {
+  width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 0;
+  flex-shrink: 0;
+}
+.sidebar-logo {
+  padding: 0 20px 20px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--t), background var(--t);
+  border-left: 2px solid transparent;
+  font-size: 13px;
+}
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,.04); }
+.nav-item.active { color: var(--accent); background: var(--accent-dim); border-left-color: var(--accent); }
+
+/* Main */
+.main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.topbar {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.topbar h1 { font-size: 16px; font-weight: 600; }
+.avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #bc8cff);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+
+/* Content */
+.content { padding: 24px; flex: 1; }
+
+/* Metric cards */
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+  transition: border-color var(--t), transform var(--t);
+}
+.metric-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.metric-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .6px; }
+.metric-value { font-size: 26px; font-weight: 700; color: var(--text); }
+.metric-delta { font-size: 12px; margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+.delta-up   { color: var(--green); }
+.delta-down { color: var(--red); }
+
+/* Table */
+.section-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 12px 16px; text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; border-bottom: 1px solid var(--border); }
+td { padding: 13px 16px; font-size: 13px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,.02); }
+.badge { display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.badge-green { background: rgba(63,185,80,.15); color: var(--green); }
+.badge-red   { background: rgba(248,81,73,.15);  color: var(--red); }
+.badge-yellow{ background: rgba(210,153,34,.15); color: var(--yellow); }
+
+@media (max-width: 900px) {
+  .metrics { grid-template-columns: repeat(2, 1fr); }
+  .sidebar { display: none; }
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.metric-card { animation: fadeUp .4s var(--t) both; }
+.metric-card:nth-child(2) { animation-delay: .05s; }
+.metric-card:nth-child(3) { animation-delay: .1s; }
+.metric-card:nth-child(4) { animation-delay: .15s; }
+</style>
+</head>
+<body>
+<nav class="sidebar">
+  <div class="sidebar-logo">⚡ Forge</div>
+  <a class="nav-item active">📊 Dashboard</a>
+  <a class="nav-item">👥 Users</a>
+  <a class="nav-item">📦 Products</a>
+  <a class="nav-item">📈 Analytics</a>
+  <a class="nav-item">⚙️ Settings</a>
+</nav>
+<div class="main">
+  <header class="topbar">
+    <h1>Overview</h1>
+    <div class="avatar">JD</div>
+  </header>
+  <div class="content">
+    <div class="metrics">
+      <div class="metric-card">
+        <div class="metric-label">Total Revenue</div>
+        <div class="metric-value">$48,295</div>
+        <div class="metric-delta delta-up">↑ 12.5% vs last month</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Active Users</div>
+        <div class="metric-value">3,847</div>
+        <div class="metric-delta delta-up">↑ 8.2% growth</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Conversion Rate</div>
+        <div class="metric-value">4.7%</div>
+        <div class="metric-delta delta-down">↓ 1.1% this week</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Avg. Order Value</div>
+        <div class="metric-value">$92.40</div>
+        <div class="metric-delta delta-up">↑ 3.8% vs last month</div>
+      </div>
+    </div>
+    <div class="section-title">Recent Orders</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Order</th><th>Customer</th><th>Product</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>#4821</td><td>Alice Chen</td><td>Pro Plan</td><td>$99</td><td><span class="badge badge-green">Paid</span></td></tr>
+          <tr><td>#4820</td><td>Bob Malik</td><td>Starter</td><td>$29</td><td><span class="badge badge-yellow">Pending</span></td></tr>
+          <tr><td>#4819</td><td>Carol Wu</td><td>Enterprise</td><td>$299</td><td><span class="badge badge-green">Paid</span></td></tr>
+          <tr><td>#4818</td><td>Dan Osei</td><td>Pro Plan</td><td>$99</td><td><span class="badge badge-red">Failed</span></td></tr>
+          <tr><td>#4817</td><td>Eva Kim</td><td>Starter</td><td>$29</td><td><span class="badge badge-green">Paid</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>`
+  },
+  {
+    id: 'cards',
+    name: 'Card System',
+    desc: 'Pricing cards, feature cards, and product cards with hover effects.',
+    icon: '🃏',
+    previewClass: 'tp-cards',
+    tags: ['Cards', 'Grid', 'Hover'],
+    code: `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Card System</title>
+<style>
+:root {
+  --bg: #0f0f1a;
+  --surface: #16162a;
+  --border: #2a2a45;
+  --accent: #a855f7;
+  --accent-dim: rgba(168,85,247,.12);
+  --text: #e2e0ff;
+  --muted: #7c7a9e;
+  --green: #34d399;
+  --r: 12px;
+  --t: 280ms cubic-bezier(.4,0,.2,1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 40px 24px; min-height: 100vh; }
+h2 { text-align: center; font-size: 28px; margin-bottom: 8px; }
+.subtitle { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 40px; }
+
+/* Pricing grid */
+.pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 900px; margin: 0 auto 60px; }
+.pricing-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 28px;
+  position: relative;
+  transition: border-color var(--t), transform var(--t), box-shadow var(--t);
+}
+.pricing-card:hover { transform: translateY(-6px); box-shadow: 0 20px 48px rgba(0,0,0,.5); }
+.pricing-card.featured {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, rgba(168,85,247,.1), var(--surface));
+}
+.pricing-card.featured:hover { box-shadow: 0 20px 48px rgba(168,85,247,.2); }
+.popular-badge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  letter-spacing: .4px;
+}
+.plan-name { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 12px; }
+.plan-price { font-size: 36px; font-weight: 800; margin-bottom: 4px; }
+.plan-price span { font-size: 16px; font-weight: 400; color: var(--muted); }
+.plan-desc { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+.plan-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+.plan-features li { font-size: 13px; display: flex; gap: 8px; align-items: flex-start; }
+.plan-features li::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; }
+.btn {
+  width: 100%;
+  padding: 11px;
+  border-radius: 8px;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--t);
+}
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-ghost:hover { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+.btn-primary { background: var(--accent); color: #fff; box-shadow: 0 4px 16px rgba(168,85,247,.4); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(168,85,247,.5); }
+
+@media (max-width: 700px) { .pricing-grid { grid-template-columns: 1fr; } }
+@keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+.pricing-card { animation: fadeUp .5s var(--t) both; }
+.pricing-card:nth-child(2) { animation-delay: .1s; }
+.pricing-card:nth-child(3) { animation-delay: .2s; }
+</style>
+</head>
+<body>
+<h2>Simple Pricing</h2>
+<p class="subtitle">Start for free. Scale as you grow.</p>
+<div class="pricing-grid">
+  <div class="pricing-card">
+    <div class="plan-name">Starter</div>
+    <div class="plan-price">$0 <span>/mo</span></div>
+    <div class="plan-desc">Perfect for side projects</div>
+    <ul class="plan-features">
+      <li>3 projects</li>
+      <li>1GB storage</li>
+      <li>Community support</li>
+      <li>Basic analytics</li>
+    </ul>
+    <button class="btn btn-ghost">Get started free</button>
+  </div>
+  <div class="pricing-card featured">
+    <span class="popular-badge">Most Popular</span>
+    <div class="plan-name">Pro</div>
+    <div class="plan-price">$29 <span>/mo</span></div>
+    <div class="plan-desc">For growing teams</div>
+    <ul class="plan-features">
+      <li>Unlimited projects</li>
+      <li>50GB storage</li>
+      <li>Priority support</li>
+      <li>Advanced analytics</li>
+      <li>Custom domains</li>
+      <li>Team collaboration</li>
+    </ul>
+    <button class="btn btn-primary">Start free trial</button>
+  </div>
+  <div class="pricing-card">
+    <div class="plan-name">Enterprise</div>
+    <div class="plan-price">$99 <span>/mo</span></div>
+    <div class="plan-desc">For large organisations</div>
+    <ul class="plan-features">
+      <li>Everything in Pro</li>
+      <li>Unlimited storage</li>
+      <li>Dedicated support</li>
+      <li>SLA guarantee</li>
+      <li>SSO / SAML</li>
+    </ul>
+    <button class="btn btn-ghost">Contact sales</button>
+  </div>
+</div>
+</body>
+</html>`
+  },
+  {
+    id: 'sidebar',
+    name: 'Sidebar Layout',
+    desc: 'Collapsible sidebar with navigation, user profile, and content area.',
+    icon: '🗂️',
+    previewClass: 'tp-sidebar',
+    tags: ['Layout', 'Nav', 'Responsive'],
+    code: `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sidebar Layout</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --sidebar-bg: #1e293b;
+  --surface: #fff;
+  --border: #e2e8f0;
+  --accent: #3b82f6;
+  --accent-dim: rgba(59,130,246,.1);
+  --text: #1e293b;
+  --muted: #64748b;
+  --sidebar-text: #94a3b8;
+  --sidebar-active: #fff;
+  --r: 8px;
+  --t: 200ms ease;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; font-size: 14px; }
+
+.sidebar {
+  width: 240px;
+  background: var(--sidebar-bg);
+  display: flex;
+  flex-direction: column;
+  transition: width var(--t);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.sidebar-top { padding: 20px 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.logo { color: #fff; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.logo-icon { width: 28px; height: 28px; border-radius: 6px; background: var(--accent); display: grid; place-items: center; font-size: 14px; }
+.nav { flex: 1; padding: 12px 8px; overflow-y: auto; }
+.nav-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; color: rgba(255,255,255,.3); padding: 8px 8px 4px; text-transform: uppercase; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 6px;
+  color: var(--sidebar-text);
+  cursor: pointer;
+  margin-bottom: 2px;
+  font-size: 13px;
+  transition: background var(--t), color var(--t);
+}
+.nav-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+.nav-item.active { background: var(--accent); color: #fff; }
+.nav-badge { margin-left: auto; background: rgba(255,255,255,.15); font-size: 10px; padding: 1px 6px; border-radius: 999px; font-weight: 700; }
+.nav-item.active .nav-badge { background: rgba(255,255,255,.25); }
+
+.sidebar-user {
+  padding: 16px;
+  border-top: 1px solid rgba(255,255,255,.08);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #3b82f6); display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.user-name { font-size: 13px; color: #fff; font-weight: 500; }
+.user-role { font-size: 11px; color: var(--sidebar-text); }
+
+/* Main */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { padding: 14px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; background: var(--surface); }
+.topbar input { flex: 1; max-width: 360px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 14px; font-size: 13px; outline: none; transition: border-color var(--t); }
+.topbar input:focus { border-color: var(--accent); }
+.topbar-actions { margin-left: auto; display: flex; gap: 8px; }
+.icon-btn { width: 34px; height: 34px; border-radius: var(--r); border: 1px solid var(--border); background: transparent; cursor: pointer; display: grid; place-items: center; font-size: 15px; transition: all var(--t); }
+.icon-btn:hover { background: var(--accent-dim); border-color: var(--accent); }
+.content { flex: 1; overflow-y: auto; padding: 24px; }
+.page-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.page-sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; transition: box-shadow var(--t), transform var(--t); }
+.card:hover { box-shadow: 0 4px 20px rgba(0,0,0,.08); transform: translateY(-2px); }
+.card-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 8px; }
+.card-value { font-size: 24px; font-weight: 700; }
+.card-sub { font-size: 12px; color: #22c55e; margin-top: 4px; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } .sidebar { width: 200px; } }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } .sidebar { display: none; } }
+</style>
+</head>
+<body>
+<nav class="sidebar">
+  <div class="sidebar-top"><div class="logo"><div class="logo-icon">⚡</div>Forge App</div></div>
+  <div class="nav">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active">📊 Dashboard</div>
+    <div class="nav-item">📥 Inbox <span class="nav-badge">4</span></div>
+    <div class="nav-item">📅 Calendar</div>
+    <div class="nav-label">Manage</div>
+    <div class="nav-item">👥 Team</div>
+    <div class="nav-item">📁 Projects</div>
+    <div class="nav-item">📈 Reports</div>
+    <div class="nav-label">System</div>
+    <div class="nav-item">⚙️ Settings</div>
+    <div class="nav-item">🔒 Security</div>
+  </div>
+  <div class="sidebar-user">
+    <div class="avatar">JD</div>
+    <div><div class="user-name">Jane Doe</div><div class="user-role">Admin</div></div>
+  </div>
+</nav>
+<div class="main">
+  <header class="topbar">
+    <input type="text" placeholder="Search anything..." />
+    <div class="topbar-actions">
+      <button class="icon-btn">🔔</button>
+      <button class="icon-btn">⚙️</button>
+    </div>
+  </header>
+  <div class="content">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-sub">Welcome back, Jane. Here's what's happening today.</p>
+    <div class="grid">
+      <div class="card"><div class="card-title">Revenue</div><div class="card-value">$12,840</div><div class="card-sub">+18% this month</div></div>
+      <div class="card"><div class="card-title">Users</div><div class="card-value">1,294</div><div class="card-sub">+23 today</div></div>
+      <div class="card"><div class="card-title">Projects</div><div class="card-value">48</div><div class="card-sub">6 active</div></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>`
+  },
+  {
+    id: 'buttons',
+    name: 'Animated Buttons',
+    desc: 'A full button design system with states, variants, and micro-animations.',
+    icon: '🎯',
+    previewClass: 'tp-buttons',
+    tags: ['CSS', 'Animation', 'UI'],
+    code: `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Button System</title>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131f;
+  --border: #1f1f35;
+  --text: #e8e6ff;
+  --muted: #5f5d80;
+  --c-indigo: #6366f1;
+  --c-rose:   #f43f5e;
+  --c-emerald:#10b981;
+  --c-amber:  #f59e0b;
+  --c-sky:    #0ea5e9;
+  --r: 8px;
+  --t: 180ms cubic-bezier(.4,0,.2,1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 48px 32px; min-height: 100vh; }
+h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 20px; margin-top: 40px; }
+h3:first-of-type { margin-top: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; align-items: center; }
+
+/* Base button */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--r);
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--t), box-shadow var(--t), background var(--t), opacity var(--t);
+  letter-spacing: -.1px;
+  white-space: nowrap;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: scale(.96); }
+
+/* Shine effect */
+.btn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.15), transparent);
+  transition: left .5s;
+}
+.btn:hover::before { left: 150%; }
+
+/* Solid variants */
+.btn-indigo  { background: var(--c-indigo); color: #fff; box-shadow: 0 2px 12px rgba(99,102,241,.4); }
+.btn-rose    { background: var(--c-rose);   color: #fff; box-shadow: 0 2px 12px rgba(244,63,94,.4); }
+.btn-emerald { background: var(--c-emerald);color: #fff; box-shadow: 0 2px 12px rgba(16,185,129,.4); }
+.btn-amber   { background: var(--c-amber);  color: #000; box-shadow: 0 2px 12px rgba(245,158,11,.4); }
+.btn-sky     { background: var(--c-sky);    color: #fff; box-shadow: 0 2px 12px rgba(14,165,233,.4); }
+
+/* Hover box-shadow boost */
+.btn-indigo:hover  { box-shadow: 0 8px 24px rgba(99,102,241,.55); }
+.btn-rose:hover    { box-shadow: 0 8px 24px rgba(244,63,94,.55); }
+.btn-emerald:hover { box-shadow: 0 8px 24px rgba(16,185,129,.55); }
+.btn-amber:hover   { box-shadow: 0 8px 24px rgba(245,158,11,.55); }
+.btn-sky:hover     { box-shadow: 0 8px 24px rgba(14,165,233,.55); }
+
+/* Outline variants */
+.btn-outline { background: transparent; border: 1.5px solid; }
+.btn-outline-indigo  { border-color: var(--c-indigo); color: var(--c-indigo); }
+.btn-outline-rose    { border-color: var(--c-rose);   color: var(--c-rose); }
+.btn-outline-emerald { border-color: var(--c-emerald);color: var(--c-emerald); }
+.btn-outline-indigo:hover  { background: rgba(99,102,241,.1); }
+.btn-outline-rose:hover    { background: rgba(244,63,94,.1); }
+.btn-outline-emerald:hover { background: rgba(16,185,129,.1); }
+
+/* Ghost */
+.btn-ghost { background: rgba(255,255,255,.05); border: 1px solid var(--border); color: var(--text); }
+.btn-ghost:hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.2); }
+
+/* Sizes */
+.btn-sm { padding: 7px 14px; font-size: 12px; }
+.btn-lg { padding: 13px 28px; font-size: 16px; border-radius: 10px; }
+
+/* Loading */
+.btn-loading { pointer-events: none; opacity: .7; }
+.btn-loading::after {
+  content: '';
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  margin-left: 4px;
+}
+
+/* Icon button */
+.btn-icon-only { width: 40px; height: 40px; padding: 0; border-radius: 10px; }
+.btn-icon-only.btn-sm { width: 32px; height: 32px; border-radius: 8px; }
+
+/* Gradient */
+.btn-gradient { background: linear-gradient(135deg, #6366f1, #a855f7); color: #fff; box-shadow: 0 4px 16px rgba(168,85,247,.4); }
+.btn-gradient:hover { box-shadow: 0 8px 28px rgba(168,85,247,.6); }
+
+/* Disabled */
+.btn:disabled { opacity: .4; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<h3>Solid Variants</h3>
+<div class="row">
+  <button class="btn btn-indigo">Primary</button>
+  <button class="btn btn-rose">Danger</button>
+  <button class="btn btn-emerald">Success</button>
+  <button class="btn btn-amber">Warning</button>
+  <button class="btn btn-sky">Info</button>
+</div>
+
+<h3>Outline Variants</h3>
+<div class="row">
+  <button class="btn btn-outline btn-outline-indigo">Outline Primary</button>
+  <button class="btn btn-outline btn-outline-rose">Outline Danger</button>
+  <button class="btn btn-outline btn-outline-emerald">Outline Success</button>
+  <button class="btn btn-ghost">Ghost</button>
+</div>
+
+<h3>Sizes</h3>
+<div class="row">
+  <button class="btn btn-indigo btn-sm">Small</button>
+  <button class="btn btn-indigo">Default</button>
+  <button class="btn btn-indigo btn-lg">Large</button>
+</div>
+
+<h3>Special</h3>
+<div class="row">
+  <button class="btn btn-gradient">✨ Gradient Button</button>
+  <button class="btn btn-indigo btn-loading">Saving...</button>
+  <button class="btn btn-emerald" disabled>Disabled</button>
+  <button class="btn btn-ghost btn-icon-only">⚙️</button>
+  <button class="btn btn-outline btn-outline-indigo btn-icon-only">🔔</button>
+</div>
+
+<h3>With Icons</h3>
+<div class="row">
+  <button class="btn btn-indigo">🚀 Deploy Now</button>
+  <button class="btn btn-outline btn-outline-emerald">✓ Approve</button>
+  <button class="btn btn-ghost">← Go Back</button>
+  <button class="btn btn-rose">🗑️ Delete</button>
+</div>
+
+</body>
+</html>`
+  },
+  {
+    id: 'form',
+    name: 'Form Components',
+    desc: 'Inputs, selects, checkboxes, toggles with validation states.',
+    icon: '📝',
+    previewClass: 'tp-form',
+    tags: ['Forms', 'Inputs', 'Validation'],
+    code: `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Form System</title>
+<style>
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --border-focus: #6366f1;
+  --text: #1e293b;
+  --muted: #64748b;
+  --accent: #6366f1;
+  --accent-dim: rgba(99,102,241,.1);
+  --error: #ef4444;
+  --success: #22c55e;
+  --r: 8px;
+  --t: 180ms ease;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 40px 24px; min-height: 100vh; font-size: 14px; }
+.form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; max-width: 500px; margin: 0 auto; box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+.form-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.form-sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+.label { font-size: 13px; font-weight: 600; color: var(--text); }
+.label .req { color: var(--error); margin-left: 2px; }
+.input {
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  font-size: 14px;
+  outline: none;
+  transition: border-color var(--t), box-shadow var(--t);
+  background: #fff;
+  color: var(--text);
+  width: 100%;
+}
+.input:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-dim); }
+.input.is-error { border-color: var(--error); }
+.input.is-error:focus { box-shadow: 0 0 0 3px rgba(239,68,68,.15); }
+.input.is-success { border-color: var(--success); }
+.error-msg { font-size: 12px; color: var(--error); display: flex; gap: 4px; align-items: center; }
+.success-msg { font-size: 12px; color: var(--success); }
+.input-group { display: flex; gap: 10px; }
+.input-group .input { flex: 1; }
+.select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; cursor: pointer; }
+.textarea { resize: vertical; min-height: 100px; }
+
+/* Toggle */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.toggle-row:last-child { border-bottom: none; }
+.toggle-label { font-size: 13px; font-weight: 500; }
+.toggle-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.toggle { width: 40px; height: 22px; background: var(--border); border-radius: 999px; cursor: pointer; position: relative; transition: background var(--t); flex-shrink: 0; border: none; }
+.toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform var(--t); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.toggle.on { background: var(--accent); }
+.toggle.on::after { transform: translateX(18px); }
+
+/* Checkbox */
+.checkbox-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
+.checkbox { width: 18px; height: 18px; border: 1.5px solid var(--border); border-radius: 4px; flex-shrink: 0; display: grid; place-items: center; transition: all var(--t); background: #fff; }
+.checkbox.checked { background: var(--accent); border-color: var(--accent); }
+.checkbox.checked::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 700; }
+.checkbox-label { font-size: 13px; }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 24px; border-radius: var(--r); border: none; font-size: 14px; font-weight: 600; cursor: pointer; transition: all var(--t); }
+.btn-primary { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(99,102,241,.3); width: 100%; justify-content: center; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99,102,241,.4); }
+</style>
+</head>
+<body>
+<div class="form-card">
+  <h2 class="form-title">Create Account</h2>
+  <p class="form-sub">Fill in your details to get started</p>
+
+  <div class="input-group">
+    <div class="field" style="flex:1"><label class="label">First Name <span class="req">*</span></label><input class="input" type="text" placeholder="Jane" /></div>
+    <div class="field" style="flex:1"><label class="label">Last Name</label><input class="input" type="text" placeholder="Doe" /></div>
+  </div>
+
+  <div class="field">
+    <label class="label">Email Address <span class="req">*</span></label>
+    <input class="input is-error" type="email" value="invalid@" />
+    <span class="error-msg">⚠ Please enter a valid email address</span>
+  </div>
+
+  <div class="field">
+    <label class="label">Password</label>
+    <input class="input is-success" type="password" value="strongpassword" />
+    <span class="success-msg">✓ Password looks strong</span>
+  </div>
+
+  <div class="field">
+    <label class="label">Role</label>
+    <select class="input select"><option>Frontend Developer</option><option>Designer</option><option>Product Manager</option><option>Full Stack</option></select>
+  </div>
+
+  <div class="field">
+    <label class="label">Bio</label>
+    <textarea class="input textarea" placeholder="Tell us about yourself..."></textarea>
+  </div>
+
+  <div style="margin-bottom:20px">
+    <div class="checkbox-row" onclick="this.querySelector('.checkbox').classList.toggle('checked')"><div class="checkbox checked"></div><span class="checkbox-label">I agree to the Terms of Service</span></div>
+    <div class="checkbox-row" onclick="this.querySelector('.checkbox').classList.toggle('checked')"><div class="checkbox"></div><span class="checkbox-label">Subscribe to product updates</span></div>
+  </div>
+
+  <div style="margin-bottom:20px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:16px">
+    <div class="toggle-row"><div><div class="toggle-label">Email Notifications</div><div class="toggle-desc">Get updates on your projects</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+    <div class="toggle-row"><div><div class="toggle-label">Two-Factor Auth</div><div class="toggle-desc">Extra security for your account</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+
+  <button class="btn btn-primary">Create Account →</button>
+</div>
+</body>
+</html>`
+  },
+  {
+    id: 'hero',
+    name: 'Hero Section',
+    desc: 'Animated hero with gradient headline, CTA, and background effects.',
+    icon: '✨',
+    previewClass: 'tp-hero',
+    tags: ['Animation', 'Typography', 'CTA'],
+    code: `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hero Section</title>
+<style>
+:root {
+  --bg: #050510;
+  --text: #e8e6ff;
+  --muted: #6b688a;
+  --accent: #818cf8;
+  --accent2: #c084fc;
+  --t: 300ms cubic-bezier(.4,0,.2,1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+/* Background blobs */
+.blob {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: .15;
+  pointer-events: none;
+}
+.blob-1 { width: 600px; height: 600px; background: radial-gradient(#818cf8, transparent); top: -200px; left: -200px; animation: float1 12s ease-in-out infinite; }
+.blob-2 { width: 500px; height: 500px; background: radial-gradient(#c084fc, transparent); bottom: -150px; right: -150px; animation: float2 15s ease-in-out infinite; }
+@keyframes float1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(60px, 40px) scale(1.1); } }
+@keyframes float2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-40px, -60px) scale(1.08); } }
+
+/* Nav */
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 40px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  position: relative;
+  z-index: 10;
+}
+.nav-logo { font-size: 16px; font-weight: 700; color: var(--text); }
+.nav-links { display: flex; gap: 28px; }
+.nav-links a { font-size: 14px; color: var(--muted); text-decoration: none; transition: color var(--t); }
+.nav-links a:hover { color: var(--text); }
+.nav-cta { background: rgba(129,140,248,.15); border: 1px solid rgba(129,140,248,.3); color: var(--accent); padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; transition: all var(--t); }
+.nav-cta:hover { background: rgba(129,140,248,.25); transform: translateY(-1px); }
+
+/* Hero */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 100px 24px 80px;
+  position: relative;
+  z-index: 1;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(129,140,248,.1);
+  border: 1px solid rgba(129,140,248,.25);
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 28px;
+  animation: fadeUp .6s ease both;
+}
+.badge::before { content: '✦'; }
+
+h1 {
+  font-size: clamp(36px, 7vw, 72px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -2px;
+  margin-bottom: 22px;
+  animation: fadeUp .6s ease .1s both;
+}
+.gradient-text {
+  background: linear-gradient(135deg, var(--accent), var(--accent2), #f472b6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-sub {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--muted);
+  max-width: 560px;
+  line-height: 1.7;
+  margin-bottom: 36px;
+  animation: fadeUp .6s ease .2s both;
+}
+.cta-group {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  animation: fadeUp .6s ease .3s both;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 28px;
+  border-radius: 10px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--t);
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(129,140,248,.4);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(129,140,248,.55); }
+.btn-ghost { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: var(--text); }
+.btn-ghost:hover { background: rgba(255,255,255,.08); transform: translateY(-2px); }
+
+/* Social proof */
+.social-proof {
+  margin-top: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: fadeUp .6s ease .4s both;
+}
+.avatars { display: flex; }
+.avatars span { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--bg); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; margin-left: -8px; }
+.avatars span:first-child { margin-left: 0; }
+.proof-text { font-size: 13px; color: var(--muted); }
+.proof-text strong { color: var(--text); }
+.stars { color: #f59e0b; font-size: 13px; letter-spacing: 2px; }
+
+/* Grid cards */
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 800px;
+  margin: 60px auto 0;
+  padding: 0 24px;
+  animation: fadeUp .6s ease .5s both;
+}
+.feature-card {
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 12px;
+  padding: 20px;
+  transition: border-color var(--t), transform var(--t);
+}
+.feature-card:hover { border-color: rgba(129,140,248,.3); transform: translateY(-3px); }
+.feature-icon { font-size: 24px; margin-bottom: 10px; }
+.feature-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.feature-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) { nav { padding: 16px 20px; } .nav-links { display: none; } .features { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<nav>
+  <div class="nav-logo">⚡ Forge</div>
+  <div class="nav-links"><a href="#">Features</a><a href="#">Pricing</a><a href="#">Docs</a><a href="#">Blog</a></div>
+  <a href="#" class="nav-cta">Get started →</a>
+</nav>
+<section class="hero">
+  <div class="badge">Launching v2.0 — What's new</div>
+  <h1>Build <span class="gradient-text">beautiful<br>interfaces</span> faster</h1>
+  <p class="hero-sub">The design system and component library that helps frontend developers ship polished, production-ready UIs in half the time.</p>
+  <div class="cta-group">
+    <button class="btn btn-primary">🚀 Start building free</button>
+    <button class="btn btn-ghost">View documentation →</button>
+  </div>
+  <div class="social-proof">
+    <div class="avatars">
+      <span style="background:linear-gradient(135deg,#6366f1,#a855f7)">A</span>
+      <span style="background:linear-gradient(135deg,#f43f5e,#ec4899)">B</span>
+      <span style="background:linear-gradient(135deg,#10b981,#3b82f6)">C</span>
+      <span style="background:linear-gradient(135deg,#f59e0b,#ef4444)">D</span>
+      <span style="background:linear-gradient(135deg,#0ea5e9,#6366f1)">+</span>
+    </div>
+    <div class="stars">★★★★★</div>
+    <div class="proof-text">Trusted by <strong>12,000+ developers</strong> worldwide</div>
+  </div>
+</section>
+<div class="features">
+  <div class="feature-card"><div class="feature-icon">🎨</div><div class="feature-title">Design System</div><div class="feature-desc">CSS variables, tokens, and consistent visual language baked in.</div></div>
+  <div class="feature-card"><div class="feature-icon">⚡</div><div class="feature-title">Lightning Fast</div><div class="feature-desc">Pure CSS and vanilla JS — no bloated frameworks slowing you down.</div></div>
+  <div class="feature-card"><div class="feature-icon">📱</div><div class="feature-title">Fully Responsive</div><div class="feature-desc">Mobile-first approach with fluid grids and adaptive components.</div></div>
+</div>
+</body>
+</html>`
+  },
+];
+
+/* ============================================================
+   TEMPLATE RENDERER
+   ============================================================ */
+function renderTemplates() {
+  const grid = document.getElementById('templates-grid');
+  grid.innerHTML = PRO_TEMPLATES.map(t => `
+    <div class="template-card" onclick="loadTemplate('${t.id}')">
+      <div class="template-preview ${t.previewClass}"><span>${t.icon}</span></div>
+      <div class="template-info">
+        <div class="template-name">${t.name}</div>
+        <div class="template-desc">${t.desc}</div>
+        <div class="template-tags">
+          ${t.tags.map(tag => `<span class="template-tag">${tag}</span>`).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function loadTemplate(id) {
+  const t = PRO_TEMPLATES.find(t => t.id === id);
+  if (!t) return;
+  codeInput.value = t.code;
+  document.getElementById('char-count').textContent = t.code.length.toLocaleString() + ' chars';
+  switchView('editor', document.querySelector('[data-view="editor"]'));
+  showToast(`"${t.name}" loaded into editor!`, 'success');
+}
+
+/* ============================================================
+   LIVE PREVIEW
+   ============================================================ */
+let previewSize = 'desktop';
+let autoPreviewTimer = null;
+
+function refreshPreview() {
+  const code = getCode();
+  const iframe = document.getElementById('preview-iframe');
+  const empty  = document.getElementById('preview-empty');
+
+  if (!code) {
+    empty.style.display = 'flex';
+    iframe.srcdoc = '';
+    return;
+  }
+
+  empty.style.display = 'none';
+
+  // Write code into the iframe via srcdoc
+  iframe.srcdoc = code;
+
+  // Flash the live indicator
+  const dot = document.getElementById('preview-live-indicator');
+  dot.style.display = 'inline-flex';
+  setTimeout(() => { dot.style.display = 'none'; }, 2000);
+}
+
+function setPreviewSize(size, btn) {
+  previewSize = size;
+
+  // Update button states
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  // Swap device class
+  const device = document.getElementById('preview-device');
+  device.className = `preview-device size-${size}`;
+}
+
+// Hook into switchView so preview auto-renders when navigating to it
+const _origSwitchView = switchView;
+switchView = function(viewId, navEl) {
+  _origSwitchView(viewId, navEl);
+  if (viewId === 'preview') refreshPreview();
+};
+
+/* ============================================================
+   INIT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  renderTemplates();
+
+  // Load dashboard template by default so user sees something
+  setTimeout(() => {
+    if (!codeInput.value) {
+      // Pre-fill with a small starter snippet
+      codeInput.value = `<!-- 👋 Welcome to FrontendForge!
+Paste your code here, or load a Pro Template from the sidebar.
+
+Here's a starter snippet to analyze: -->
+
+<div class="container">
+  <h1 style="color: blue; font-size: 32px;">My Website</h1>
+  <p style="color: gray;">Welcome to my site!</p>
+  <button style="background: red; color: white; padding: 10px 20px;">Click me</button>
+  <button style="background: green; color: white; padding: 10px 20px;">Go</button>
+</div>
+
+<style>
+.container {
+  padding: 20px;
+  background: #f0f0f0;
+}
+h1 { font-size: 32px; }
+p { color: #666666; }
+</style>`;
+      document.getElementById('char-count').textContent =
+        codeInput.value.length.toLocaleString() + ' chars';
+    }
+  }, 100);
+});
+</script>
+
+</body>
+</html>
